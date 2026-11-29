@@ -34,6 +34,7 @@ const files = [
   "assets/scene3.js",
   "assets/pay.js",
   "assets/spasibo.js",
+  "assets/too-many-requests.js",
   "services.config.js",
   "services.js",
   "products.js",

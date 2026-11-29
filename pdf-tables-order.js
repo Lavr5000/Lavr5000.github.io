@@ -13,11 +13,12 @@ import {
   isValidPaymentUrl
 } from './pdf-tables.config.js?v=pdf-tables-v1-2026-10';
 
-import { idemKeyFor, idemSettled, apiError } from './assets/order-api.js?v=20261122-idk';
+import { idemKeyFor, idemSettled, apiError, TMR } from './assets/order-api.js?v=20261129-429';
 
 const MAX_SIZE = 200 * 1024 * 1024;      // backend WEBINTAKE_MAX_FILE_SIZE_BYTES; the real limit is 25 sheets
 const POLL_MS = 5000;
 const MAX_POLL_ATTEMPTS = 240;           // 20 min of polling; past the cap the calm email notice shows
+const MAX_RATE_LIMIT_PAUSES = 5;         // status poll: so many 429 answers in a row are waited out, then the usual error
 const PRICE_TEXT = 'Оплатить 499 ₽';
 const STORE_KEY = 'av-pt:order-token';   // survives the round-trip through the bank page
 
@@ -41,6 +42,9 @@ export function mountPdfTablesOrder(root) {
 
   let busy = false;          // an order is being created / uploaded / polled
   let startedKey = null;     // the file the current order was made for
+  // The order that was made but did not get its file (the upload met the 429 or got no answer): the next attempt
+  // with the same file and e-mail uploads the file to it — a new order is not made, the old one is not left empty.
+  let pendingUpload = null;  // { key, email, order }
   let ladderIndex = -1;
   let tickerHandle = null;
   let stageStartedAt = 0;
@@ -119,7 +123,10 @@ export function mountPdfTablesOrder(root) {
 
   // --- API ---
   async function request(path, options = {}) {
-    const res = await fetch(`${API_ORIGIN}${path}`, options);
+    // a request without an answer (no network, or an answer the browser could not read — a 429 without CORS headers)
+    // gets its own clear error instead of «Failed to fetch»
+    const res = await fetch(`${API_ORIGIN}${path}`, options).catch(TMR.noAnswer);
+    if (TMR.isNoAnswer(res)) throw res;
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw apiError(res, data, path);
     return data;
@@ -147,6 +154,20 @@ export function mountPdfTablesOrder(root) {
       setMessage('Выберите другой PDF — проверка начнётся сама.');
       fileInput.focus();
     });
+    statusBox.append(btn);
+    reveal(btn);
+  }
+
+  // after a 429 on the order or the upload there is no button to press (the check starts by itself), and after a
+  // 429 that outlasted the status poll there is none either — so the dialog offers one; nothing is repeated by
+  // itself, the new attempt begins with the user's press
+  function offerAgain(onClick) {
+    statusBox.querySelectorAll('.pt-retry').forEach(el => el.remove());
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-line pt-again pt-retry';
+    btn.textContent = 'Попробовать ещё раз';
+    btn.addEventListener('click', onClick);
     statusBox.append(btn);
     reveal(btn);
   }
@@ -193,9 +214,23 @@ export function mountPdfTablesOrder(root) {
   async function pollStatus(orderToken) {
     busy = true;
     let attempts = 0;
+    // A 429 on the status poll is a pause, not a failure: the order is already made, and a new attempt would make
+    // a duplicate one. The poll waits Retry-After (else a minute) and goes on; the note under the ladder is replaced
+    // by the usual text at the next answer. MAX_RATE_LIMIT_PAUSES pauses in a row -> the usual error.
+    let pauses = 0;
     try {
       while (true) {
-        const data = await request('/api/status', { headers: { Authorization: `Bearer ${orderToken}` } });
+        let data;
+        try {
+          data = await request('/api/status', { headers: { Authorization: `Bearer ${orderToken}` } });
+        } catch (err) {
+          const pauseMs = TMR.pauseMs(err);
+          if (!pauseMs || ++pauses > MAX_RATE_LIMIT_PAUSES) throw err;
+          setMessage(TMR.isNoAnswer(err) ? TMR.noAnswerMessage({ poll: true }) : TMR.message(err, undefined, { poll: true }), 'bad');
+          await new Promise(resolve => setTimeout(resolve, pauseMs));
+          continue;
+        }
+        pauses = 0;
         attempts += 1;
         if (data.precheck === 'failed') {
           setLadder(0);
@@ -237,6 +272,8 @@ export function mountPdfTablesOrder(root) {
       }
     } catch (err) {
       setMessage(err.message || 'Не удалось получить статус заказа.', 'bad');
+      // the 429 did not go away: the order is made, so the press continues its status poll — no new order
+      if (TMR.isRateLimit(err, err.data) || TMR.isNoAnswer(err)) offerAgain(() => { clearStatus(); pollStatus(orderToken); });
     } finally {
       stopTicker();
       busy = false;
@@ -294,25 +331,29 @@ export function mountPdfTablesOrder(root) {
       if (fileInput.files.length !== 1) throw new Error('Нужен ровно один файл.');
       if (file.size > MAX_SIZE) throw new Error('Файл слишком большой. Нужен PDF до 25 листов.');
       if (await readMagic(file) !== '%PDF-') throw new Error('Это не PDF. Выберите файл PDF.');
-      setMessage('Создаём заказ…', 'ok');
       const email = emailInput.value.trim();
-      const idemKey = idemKeyFor(JSON.stringify(['pdf-tables', email, file.name, file.size, file.lastModified]));
-      let order;
-      try {
-        order = await request('/api/orders', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idemKey },
-          body: JSON.stringify({
-            product: 'pdf-tables',
-            consent_version: CONSENT_VERSION,
-            email,
-            website: websiteInput ? websiteInput.value || '' : ''
-          })
-        });
-        idemSettled();
-      } catch (err) {
-        idemSettled(err);
-        throw err;
+      const again = pendingUpload && pendingUpload.key === fileKey(file) && pendingUpload.email === email ? pendingUpload.order : null;
+      pendingUpload = null;
+      let order = again;
+      if (!order) {
+        setMessage('Создаём заказ…', 'ok');
+        const idemKey = idemKeyFor(JSON.stringify(['pdf-tables', email, file.name, file.size, file.lastModified]));
+        try {
+          order = await request('/api/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idemKey },
+            body: JSON.stringify({
+              product: 'pdf-tables',
+              consent_version: CONSENT_VERSION,
+              email,
+              website: websiteInput ? websiteInput.value || '' : ''
+            })
+          });
+          idemSettled();
+        } catch (err) {
+          idemSettled(err);
+          throw err;
+        }
       }
       if (!order.order_id || !order.order_token || !order.upload_token) {
         throw new Error('Не удалось создать заказ. Попробуйте ещё раз.');
@@ -321,11 +362,17 @@ export function mountPdfTablesOrder(root) {
       setMessage('Загружаем PDF…', 'ok');
       const fd = new FormData();
       fd.append('file', file, file.name);
-      await request('/api/upload', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${order.upload_token}` },
-        body: fd
-      });
+      try {
+        await request('/api/upload', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${order.upload_token}` },
+          body: fd
+        });
+      } catch (err) {
+        // the file did not reach the made order: the next attempt uploads it to the same order
+        pendingUpload = { key: fileKey(file), email, order };
+        throw err;
+      }
       setLadder(0);
       setMessage('Проверяем файл — обычно до минуты…', 'ok');
       busy = false;
@@ -339,6 +386,12 @@ export function mountPdfTablesOrder(root) {
         ? 'Сервис пока доступен по приглашению.'
         : (err.message || 'Не удалось отправить файл.');
       setMessage(text, 'bad');
+      // the 429 of the request-rate limit (or a lost answer): the file, the e-mail and the consent stay in place and
+      // the text asks to press once more — here is the button for it. After the order: a new attempt; after the
+      // upload: the file goes to the order that was already made
+      if (TMR.isRateLimit(err, err.data) || TMR.isNoAnswer(err)) {
+        offerAgain(() => { clearStatus(); startedKey = null; maybeStart(); });
+      }
     }
   }
 

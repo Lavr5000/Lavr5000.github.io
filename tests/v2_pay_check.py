@@ -475,6 +475,25 @@ def neg_error(script, label, timeout_ms=8000):
     return f
 
 
+def neg_429(br, base, path, idx, btn):
+    """429 of the request-rate limit: the clear text of assets/too-many-requests.js, the button is active again,
+    and the script does not send the order a second time."""
+    mock = Mock([("status", 429, {"error_code": "rate_limited", "message": "rate_limited"})])
+    s = Site(br, base, mock)
+    try:
+        s.goto(path)
+        k, u = flow_ok(s, idx)
+        need(k == "error", f"429: expected the error state, got {k} {u[:50]!r}")
+        st = s.pg.inner_text("#pay-status").strip()
+        need(st == "Слишком много запросов подряд. Подождите минуту и нажмите ещё раз.", f"429: another text in #pay-status ({st!r})")
+        need(not s.pg.is_disabled("#pay-submit"), "429: the pay button stayed disabled")
+        need(not s.left_site(), f"429: the page navigated away: {s.navs[-1:]}")
+        s.pg.wait_for_timeout(800)
+        need(len(mock.posts) == 1, f"429: {len(mock.posts)} POSTs, expected exactly 1 (no automatic repeat)")
+    finally:
+        s.close()
+
+
 def neg_disabled(br, base, path, idx, btn):
     mock = Mock([("ok",)])
     s = Site(br, base, mock, enabled=False)
@@ -752,7 +771,7 @@ def main(argv=None) -> int:
                     ("email_empty", neg_blocked("email")), ("contact_empty", neg_blocked("contact")), ("consent_off", neg_blocked("consent")),
                     ("amount_mismatch", neg_error(lambda btn: [("ok", {"amount": int(btn["amount"] or 1) + 100})], "amount mismatch")),
                     ("http_403", neg_error([("status", 403, {"error_code": "forbidden", "message": "forbidden"})], "403")),
-                    ("http_429", neg_error([("status", 429, {"error_code": "rate_limited", "message": "rate_limited"})], "429")),
+                    ("http_429", neg_429),
                     ("http_500", neg_error([("status", 500, {"error_code": "server_error", "message": "server_error"})], "500")),
                     ("timeout", neg_error([("hang",)], "timeout", timeout_ms=22000)),
                     ("foreign_host", neg_error([("ok", {"payment_url": "https://evil.example/pay/1"})], "foreign payment_url")),

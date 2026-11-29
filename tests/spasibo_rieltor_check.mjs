@@ -8,13 +8,17 @@ import vm from "node:vm";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const src = readFileSync(join(root, "assets", "spasibo.js"), "utf-8");
+const tmrSrc = readFileSync(join(root, "assets", "too-many-requests.js"), "utf-8"); // the shared text of the 429 answer; the page loads it before spasibo.js
 const IDS = ["spasibo-plain", "spasibo-ok", "spasibo-fail", "spasibo-rieltor", "order-number", "retry-pay", "spasibo-handoff", "ho-number", "ho-title", "ho-lead", "ho-link-wrap", "ho-link", "ho-code-wrap", "ho-fallback", "ho-code", "ho-note", "rl-number",
   "rl-title", "rl-lead", "rl-link-wrap", "rl-link", "rl-code-wrap", "rl-fallback", "rl-code", "rl-note"];
 const KEY = "ABCDEFGHJKLMNPQRSTUV"; // 20 characters of the allowed alphabet
 const NUM = "AV-0123ABCD";
+const USL = "?n=usl-1a2b3c4d&r=0123456789abcdef0123";
 let failures = 0, cases = 0;
 
-function run(search, { responses = [], storage = {} } = {}) {
+// raw: ready-made Response-like objects, answered one by one (the 429 page of nginx cannot be made of `responses`);
+// tmr: false — the page without the shared module
+function run(search, { responses = [], storage = {}, raw = [], tmr = true } = {}) {
   const els = Object.fromEntries(IDS.map(id => [id, { hidden: true, textContent: "", href: "", addEventListener() {} }]));
   els["spasibo-plain"].hidden = false; // the page opens with the plain text, as in the markup
   const fetched = [];
@@ -29,17 +33,26 @@ function run(search, { responses = [], storage = {} } = {}) {
     window: win, URLSearchParams, encodeURIComponent, console,
     document: { getElementById: id => els[id] || null },
     sessionStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
-    fetch: url => { fetched.push(url); const next = responses.shift(); return Promise.resolve({ ok: next !== undefined, json: () => Promise.resolve(next) }); },
+    fetch: url => {
+      fetched.push(url);
+      // an Error in `raw`: the request got no answer at all (fetch rejects)
+      if (raw.length) { const next = raw.shift(); return next instanceof Error ? Promise.reject(next) : Promise.resolve(next); }
+      const next = responses.shift();
+      return Promise.resolve({ ok: next !== undefined, json: () => Promise.resolve(next) });
+    },
     setTimeout: fn => { timers.push(fn); return timers.length; },
     history: win.history,
   };
   sandbox.window.sessionStorage = sandbox.sessionStorage;
   vm.createContext(sandbox);
+  if (tmr) vm.runInContext(tmrSrc, sandbox);
   vm.runInContext(src, sandbox);
   return { els, fetched, timers, replaced, store };
 }
 
 const flush = () => new Promise(r => setImmediate(r));
+// the 429 page of nginx limit_req: an HTML body (json() fails) and Retry-After when the server sends it
+const throttled = retryAfter => ({ ok: false, status: 429, headers: { get: () => retryAfter || "" }, json: () => Promise.reject(new SyntaxError("Unexpected token <")) });
 async function settle(h, rounds = 6) {
   for (let i = 0; i < rounds; i++) { await flush(); while (h.timers.length) h.timers.shift()(); await flush(); }
 }
@@ -165,6 +178,70 @@ for (const [status, word] of [["bound", "уже подключён"], ["check_ma
   const c = run(`?n=usl-1a2b3c4d`, { storage: { "av-rl:usl-1a2b3c4d": "0123456789abcdef0123" }, responses: [{ status: "paid", link: "https://max.ru/b?start=usl_ABCDEFGH" }] });
   await settle(c);
   check("uslugi: reload uses the stored r", c.fetched.length === 1 && !c.els["rl-link-wrap"].hidden);
+}
+// 429 («слишком много запросов подряд») in the poll of a usl- order: a pause with its note (Retry-After, else a minute), then the poll goes on
+{
+  const NOTE = "Слишком много запросов подряд. ";
+  const h = run(USL, { raw: [
+    throttled("3"),
+    { ok: false, status: 429, headers: { get: () => "" }, json: () => Promise.resolve({ error: "rate_limited" }) },
+    { ok: true, status: 200, headers: { get: () => "" }, json: () => Promise.resolve({ status: "paid", link: "https://max.ru/b?start=usl_ABCDEFGH" }) },
+  ] });
+  await flush(); await flush();
+  check("uslugi 429: the note with the wait of Retry-After", h.fetched.length === 1 && h.timers.length === 1
+    && h.els["rl-lead"].textContent === `${NOTE}Подождите 3 секунды — статус заказа обновится сам.`
+    && h.els["rl-title"].textContent === "Оплата обрабатывается" && h.els["rl-link-wrap"].hidden, h.els["rl-lead"].textContent);
+  await settle(h, 1);
+  check("uslugi 429 without Retry-After: a minute", h.fetched.length === 2 && h.els["rl-lead"].textContent === `${NOTE}Подождите минуту — статус заказа обновится сам.`, h.els["rl-lead"].textContent);
+  await settle(h);
+  check("uslugi 429: the poll goes on by itself and ends in the link", h.fetched.length === 3 && !h.els["rl-link-wrap"].hidden && h.els["rl-title"].textContent === "Оплата получена", String(h.fetched.length));
+}
+// the 429 does not go away: five pauses, then the page stops asking and says to reload it
+{
+  const h = run(USL, { raw: Array.from({ length: 8 }, () => throttled("")) });
+  await settle(h, 12);
+  check("uslugi 429 for good: one request and five pauses, no more", h.fetched.length === 6, String(h.fetched.length));
+  check("uslugi 429 for good: the text asks to reload the page", h.els["rl-lead"].textContent === "Слишком много запросов подряд. Подождите минуту и обновите страницу.", h.els["rl-lead"].textContent);
+}
+// without the shared module the page works as before: a 429 is an answer without a status, the usual «обрабатывается»
+{
+  const h = run(USL, { tmr: false, raw: [throttled("1")] });
+  await flush(); await flush();
+  check("uslugi without the module: no note of the 429", h.fetched.length === 1 && h.els["rl-title"].textContent === "Оплата обрабатывается" && !h.els["rl-lead"].textContent.includes("Слишком много"), h.els["rl-lead"].textContent);
+}
+// no answer at all (no network, or a 429 that nginx made without CORS headers) in the poll of a usl- order: a pause with its note, then the poll goes on
+{
+  const h = run(USL, { raw: [
+    new TypeError("Failed to fetch"),
+    { ok: true, status: 200, headers: { get: () => "" }, json: () => Promise.resolve({ status: "paid", link: "https://max.ru/b?start=usl_ABCDEFGH" }) },
+  ] });
+  await flush(); await flush();
+  check("uslugi no answer: a pause of a minute and its note", h.fetched.length === 1 && h.timers.length === 1
+    && h.els["rl-lead"].textContent === "Сервер не ответил. Подождите минуту — статус заказа обновится сам."
+    && h.els["rl-title"].textContent === "Оплата обрабатывается" && h.els["rl-link-wrap"].hidden, h.els["rl-lead"].textContent);
+  await settle(h);
+  check("uslugi no answer: the poll goes on by itself and ends in the link", h.fetched.length === 2 && !h.els["rl-link-wrap"].hidden && h.els["rl-title"].textContent === "Оплата получена", String(h.fetched.length));
+}
+// no answer for good: five pauses, then the text asks to reload the page
+{
+  const h = run(USL, { raw: Array.from({ length: 8 }, () => new TypeError("Failed to fetch")) });
+  await settle(h, 12);
+  check("uslugi no answer for good: one request and five pauses, no more", h.fetched.length === 6, String(h.fetched.length));
+  check("uslugi no answer for good: the text asks to reload the page", h.els["rl-lead"].textContent === "Сервер не ответил. Проверьте интернет, подождите минуту и обновите страницу.", h.els["rl-lead"].textContent);
+}
+// a Retry-After too long for this page: no pause, the text asks to reload it
+{
+  const h = run(USL, { raw: [throttled("500")] });
+  await settle(h);
+  check("uslugi too long Retry-After: one request, the text asks to reload the page", h.fetched.length === 1
+    && h.els["rl-lead"].textContent === "Слишком много запросов подряд. Подождите 500 секунд и обновите страницу."
+    && visible(h).join() === "spasibo-rieltor", h.els["rl-lead"].textContent);
+}
+// without the shared module a request without an answer ends the poll as before
+{
+  const h = run(USL, { tmr: false, raw: [new TypeError("Failed to fetch")] });
+  await settle(h);
+  check("uslugi without the module: no answer ends the poll without a word", h.fetched.length === 1 && h.els["rl-lead"].textContent === "");
 }
 
 console.log(`SPASIBO-RIELTOR status=${failures ? "fail" : "ok"} cases=${cases}`);

@@ -21,7 +21,7 @@ import {
   isValidPaymentUrl,
   isValidDownloadUrl
 } from './idk.config.js?v=20261122-idk';
-import { apiError, idemKeyFor, idemSettled } from './assets/order-api.js?v=20261122-idk';
+import { apiError, idemKeyFor, idemSettled, TMR } from './assets/order-api.js?v=20261129-429';
 
 const STORE_KEY = 'av-idk:order';
 const KEEP_MS = 30 * 24 * 3600 * 1000;      // the files live 30 days; an older stored order is dropped
@@ -29,6 +29,7 @@ const FAST_POLL_MS = 5000;
 const SLOW_POLL_MS = 15000;
 const FAST_POLL_COUNT = 24;                  // 2 minutes at 5 s, then 15 s
 const MAX_POLL_ATTEMPTS = 480;               // about 2 hours; past it a calm notice shows
+const MAX_RATE_LIMIT_PAUSES = 5;             // status poll: so many 429 answers in a row are waited out, then as any error
 
 const STEPS = ['Файлы загружены', 'Бесплатный разбор', 'Оплата', 'Сборка комплекта', 'Комплект готов'];
 const BETA_NOTICE = 'Услуга в бета-тестировании. В ходе тестирования возможны ошибки. Оплата не возвращается, но услуга будет оказана до конца: при сбое к заказу подключится менеджер или система будет доработана и ваши файлы обработают повторно.';
@@ -438,10 +439,16 @@ export function mountIdkOrder(root) {
     const token = order.order_token;
     let attempts = 0;
     let errors = 0;
+    // a 429 on the status poll is waited out (Retry-After, else a minute) and is not counted as an error: the
+    // note under the ladder is put back at the next answer; MAX_RATE_LIMIT_PAUSES such pauses in a row -> as any error
+    let pauses = 0;
+    let note = null;
     while (gen === pollGen) {
       try {
         const data = await request('/api/status', { headers: { Authorization: `Bearer ${token}` } });
         if (gen !== pollGen) return;
+        pauses = 0;
+        if (note) { setMessage(note[0], note[1]); note = null; }
         errors = 0;
         attempts += 1;
         render(data);
@@ -460,6 +467,14 @@ export function mountIdkOrder(root) {
           statusBox.textContent = '';
           statusBox.append(again());
           return;
+        }
+        const pauseMs = TMR.isRateLimit(err, err.data) ? TMR.pauseMs(err) : 0;
+        if (pauseMs && pauses < MAX_RATE_LIMIT_PAUSES) {
+          pauses += 1;
+          if (!note) note = [message.textContent, message.dataset.state];
+          setMessage(TMR.message(err, undefined, { poll: true }), 'bad');
+          await new Promise(resolve => setTimeout(resolve, pauseMs));
+          continue;
         }
         errors += 1;
         setMessage(err.message || 'Не удалось получить статус заказа. Пробуем ещё раз…', 'bad');
@@ -533,7 +548,9 @@ export function mountIdkOrder(root) {
             body: fd
           });
         } catch (err) {
-          if (err.status && err.status < 500 && err.errorCode !== 'rate_limited') {
+          // 429 of the request-rate limit is not a verdict on this file (nginx answers with an HTML page):
+          // nothing is marked, the second press sends only what the server has not stored yet
+          if (err.status && err.status < 500 && !TMR.isRateLimit(err, err.data)) {
             // the server refused this very file: mark it so the user can remove it and press the button again
             failed.set(key, err.message);
             renderFiles();

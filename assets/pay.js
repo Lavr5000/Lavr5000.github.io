@@ -6,6 +6,18 @@
   var $ = function (id) { return document.getElementById(id); };
   var MAIL = 'lavr5000xxx@gmail.com';
   var FAIL_TEXT = 'Не получилось создать оплату. Напишите нам в MAX, Telegram или на почту — оформим заказ вручную.';
+  /* the shared text of the 429 answer (nginx limit_req, the app's rate_limited): assets/too-many-requests.js, loaded before this file */
+  var TMR = window.AIVibesTooManyRequests;
+  /* 429 is not a broken payment but a request to wait: its own text instead of «write to us».
+     The request is never repeated by the script — only by the user's press. */
+  var failText = function (e) {
+    var res = e && e.res;
+    if (res && TMR && TMR.isRateLimit(res, res.body)) return TMR.message(res, res.body);
+    /* no answer at all (no network, timeout, or a 429 that nginx made without CORS headers — the browser does not let
+       the page read it): wait and press again; «write to us» stays as the way around */
+    if (TMR && TMR.isNoAnswer(e)) return TMR.noAnswerMessage({ manual: true });
+    return FAIL_TEXT;
+  };
   var buttons = Array.prototype.slice.call(document.querySelectorAll('a[data-pay]'));
   var requests = Array.prototype.slice.call(document.querySelectorAll('a[data-request]'));
   if (!buttons.length && !requests.length) return;
@@ -115,8 +127,12 @@
       signal: ctl.signal
     }).then(function (r) {
       clearTimeout(timer);
-      return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j }; });
-    }, function (e) { clearTimeout(timer); throw e; });
+      return r.json().catch(function () { return {}; }).then(function (j) { return { status: r.status, body: j, headers: r.headers }; });
+    }, function () {
+      /* the request got no answer (no network, timeout, or a 429 that the browser could not read): its own error */
+      clearTimeout(timer);
+      throw TMR && TMR.noAnswer ? TMR.noAnswer() : new Error(FAIL_TEXT);
+    });
   };
 
   var send = function (retried) {
@@ -139,7 +155,12 @@
         return send(true);
       }
       var b = res.body || {};
-      if (res.status !== 200 || !b.payment_url) throw new Error('order ' + res.status);
+      if (res.status !== 200 || !b.payment_url) {
+        /* the answer stays with the error: failText() recognises the 429 by it */
+        var miss = new Error('order ' + res.status);
+        miss.res = res;
+        throw miss;
+      }
       if (String(b.amount) !== String(current.dataset.amount)) throw new Error('amount mismatch');
       if (!hostAllowed(b.payment_url)) throw new Error('host not allowed');
       setStatus('redirect', 'Открываю страницу оплаты Т-Банка…');
@@ -160,7 +181,7 @@
       /* ловушка: заполнена сразу после открытия — тихий отказ; автозаполнение позже её не трогает */
       if ($('pay-site').value && Date.now() - openedAt < 2000) { setStatus('error', FAIL_TEXT); return; }
       setBusy(true); setStatus('busy', 'Создаю заказ…');
-      send(false).catch(function () { setBusy(false); setStatus('error', FAIL_TEXT); });
+      send(false).catch(function (e) { setBusy(false); setStatus('error', failText(e)); });
     });
   }
 

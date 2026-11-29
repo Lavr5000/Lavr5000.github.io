@@ -13,6 +13,11 @@ import {
   PAYMENT_ALLOWED_HOSTS,
   isValidPaymentUrl
 } from '../vedomost.config.js?v=vedomost-v3-2026-10';
+// the shared text of the 429 answer (nginx limit_req, the app's rate_limited) and of a request without an answer
+import './too-many-requests.js?v=20261129-429';
+
+const TMR = globalThis.AIVibesTooManyRequests;
+const MAX_RATE_LIMIT_PAUSES = 5; // status poll: so many 429 answers in a row are waited out, then the usual error
 
 const MAX_SIZE = 200 * 1024 * 1024;  // matches backend WEBINTAKE_MAX_FILE_SIZE_BYTES=209715200 (1G preflight large-PDF intake)
 
@@ -50,14 +55,17 @@ function apiError(res, data, path = '') {
   let text = message || 'Ошибка запроса.';
   if (res.status === 409 && code === 'order_duplicate') {
     text = `Заявка уже отправлена. Подождите ${wait || 10} сек. и обновите страницу.`;
-  } else if (res.status === 429 && (code === 'rate_limited' || !message)) {
-    text = `Слишком много запросов. Повторите через ${wait || 30} сек.`;
+  } else if (TMR.isRateLimit(res, data)) {
+    // the 429 of the request-rate limit: the HTML page of nginx limit_req (with or without Retry-After)
+    // and the app's rate_limited — one clear text, the wait is taken from Retry-After
+    text = TMR.message(res, data);
   } else if (res.status === 413 && !path.startsWith('/api/upload')) {
     text = 'Слишком большой запрос. Сократите текст в полях формы.';
   } else if (wait) {
     text += ` Повторите через ${wait} сек.`;
   }
-  return Object.assign(new Error(text), { status: res.status, errorCode: code, data });
+  // .retryAfter (seconds) is read by TMR.message()/pauseMs() when a status poll has to wait out the 429
+  return Object.assign(new Error(text), { status: res.status, errorCode: code, data, retryAfter: TMR.retryAfterSeconds(res, data) });
 }
 
 // config contract (all fields required unless noted):
@@ -351,7 +359,10 @@ export function initOrderFlow(config) {
   }
 
   async function api(path, options = {}) {
-    const res = await fetch(`${API_ORIGIN}${path}`, options);
+    // a request without an answer (no network, or an answer the browser could not read — a 429 without CORS headers)
+    // gets its own clear error instead of «Failed to fetch»; the idempotency key is kept for it, as for a network error
+    const res = await fetch(`${API_ORIGIN}${path}`, options).catch(TMR.noAnswer);
+    if (TMR.isNoAnswer(res)) throw res;
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw apiError(res, data, path);
     return data;
@@ -501,8 +512,26 @@ export function initOrderFlow(config) {
   async function pollStatus(orderToken) {
     let done = false;
     let attempts = 0;
+    // A 429 on the status poll is a pause, not a failure: the order is already made and paid for, and a second press
+    // of the button would make a duplicate one. The poll waits Retry-After (else a minute) and goes on; the note in
+    // #message replaces the usual text for that time and the old text is put back at the next answer.
+    // MAX_RATE_LIMIT_PAUSES such pauses in a row -> the usual error (the button is enabled again).
+    let pauses = 0;
+    let note = null;
     while (!done) {
-      const data = await api('/api/status', { headers: { Authorization: `Bearer ${orderToken}` } });
+      let data;
+      try {
+        data = await api('/api/status', { headers: { Authorization: `Bearer ${orderToken}` } });
+      } catch (err) {
+        const pauseMs = TMR.pauseMs(err);
+        if (!pauseMs || ++pauses > MAX_RATE_LIMIT_PAUSES) throw err;
+        if (!note) note = [message.textContent, message.className];
+        setMessage(TMR.isNoAnswer(err) ? TMR.noAnswerMessage({ poll: true }) : TMR.message(err, undefined, { poll: true }), 'bad');
+        await new Promise(resolve => setTimeout(resolve, pauseMs));
+        continue;
+      }
+      pauses = 0;
+      if (note) { message.textContent = note[0]; message.className = note[1]; note = null; }
       // Read free_quota_remaining BEFORE setStage so renderStatusStructure sees the updated value
       activeFreeRemaining = typeof data.free_quota_remaining === 'number' ? data.free_quota_remaining : null;
       // W5: read queue fields BEFORE setStage so renderStatusStructure sees the fresh values
@@ -580,19 +609,33 @@ export function initOrderFlow(config) {
     fileInput.dispatchEvent(new Event('change', { bubbles: true }));
   });
 
+  // The order that was made but not finished: its upload, or its first status check, met the 429 (or got no answer).
+  // The next press of the button with the same form content goes on with THIS order — the file is uploaded to it,
+  // its status is asked for it again — so a second order is not made and the first one is not left without its file.
+  // Other form content, or another kind of error, starts a new order as before.
+  let pending = null; // { fp, order, uploaded }
+  const isThrottle = err => TMR.isRateLimit(err, err.data) || TMR.isNoAnswer(err);
+  // the text for a stored order whose status the 429 (or a lost answer) stopped reading for good: the page resumes
+  // such an order by its token after a reload
+  function stalledText(err, fallback) {
+    if (TMR.isRateLimit(err, err.data)) return TMR.message(err, err.data, { again: 'обновите страницу' });
+    if (TMR.isNoAnswer(err)) return TMR.noAnswerMessage({ again: 'обновите страницу' });
+    return err.message || fallback;
+  }
+
   form.addEventListener('submit', async event => {
     event.preventDefault();
     // Disable submit for the entire submit+poll cycle — re-enabled in finally after pollStatus completes.
     // This prevents a second concurrent order while polling is active (no generation-counter needed).
     submitBtn.disabled = true;
     statusBox.innerHTML = '';
+    let fileSent = false; // the order is made and its file is on the server
     try {
       if (!consentInput.checked) throw new Error(config.consentError);
       if (!emailInput.validity.valid) throw new Error('Укажите корректный email.');
       const file = fileInput.files?.[0];
       if (fileInput.files?.length !== 1) throw new Error('Нужен ровно один файл.');
       await validateFile(file);
-      setMessage('Создаём заказ...');
       const orderBody = {
         consent_version: config.consentVersion,
         optin_extended_retention: optinInput ? optinInput.checked : false,
@@ -601,37 +644,60 @@ export function initOrderFlow(config) {
       };
       // product field is omitted entirely when null (backend uses its own default)
       if (config.product !== null) orderBody.product = config.product;
-      const idemKey = idemKeyFor(JSON.stringify([config.product, orderBody.email, orderBody.optin_extended_retention,
-        file.name, file.size, file.lastModified]));
-      let order;
-      try {
-        order = await api('/api/orders', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idemKey },
-          body: JSON.stringify(orderBody)
-        });
-        idemSettled();
-      } catch (err) {
-        idemSettled(err);
-        throw err;
+      const fp = JSON.stringify([config.product, orderBody.email, orderBody.optin_extended_retention,
+        file.name, file.size, file.lastModified]);
+      // this form content already has an order that was not finished: go on with it
+      const unfinished = pending && pending.fp === fp ? pending : null;
+      pending = null;
+      let order = unfinished ? unfinished.order : null;
+      if (!order) {
+        setMessage('Создаём заказ...');
+        const idemKey = idemKeyFor(fp);
+        try {
+          order = await api('/api/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idemKey },
+            body: JSON.stringify(orderBody)
+          });
+          idemSettled();
+        } catch (err) {
+          idemSettled(err);
+          throw err;
+        }
       }
       if (!order.order_id || !order.order_token || !order.upload_token) {
         setMessage('Заявка принята.', 'ok');
         return;
       }
-      const fd = new FormData();
-      fd.append('file', file, file.name);
-      setMessage(config.uploadMessage(order.payment_required === true));
-      await api('/api/upload', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${order.upload_token}` },
-        body: fd
-      });
+      if (!unfinished || !unfinished.uploaded) {
+        const fd = new FormData();
+        fd.append('file', file, file.name);
+        setMessage(config.uploadMessage(order.payment_required === true));
+        try {
+          await api('/api/upload', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${order.upload_token}` },
+            body: fd
+          });
+        } catch (err) {
+          // the file did not reach the made order: the next press uploads it to the same order
+          pending = { fp, order, uploaded: false };
+          throw err;
+        }
+      }
+      fileSent = true;
       startProcessing('Файл принят. Проверяем статус заказа.');
-      await pollStatus(order.order_token);
+      try {
+        await pollStatus(order.order_token);
+      } catch (err) {
+        // the status of the made order could not be read: the next press asks for it again, a new order is not made
+        pending = { fp, order, uploaded: true };
+        throw err;
+      }
     } catch (err) {
       stopStatusTimer();
-      setMessage(err.message || 'Не удалось отправить заказ.', err.verbatim ? 'bad' : 'bad');
+      // «Заказ принят.» — the file is on the server, only its status could not be checked
+      setMessage((fileSent && pending ? 'Заказ принят. ' : '') + (err.message || 'Не удалось отправить заказ.'), err.verbatim ? 'bad' : 'bad');
     } finally {
       // Re-enable submit ONLY after pollStatus completes — button stays disabled for the entire poll cycle
       submitBtn.disabled = false;
@@ -666,7 +732,7 @@ export function initOrderFlow(config) {
       await pollStatus(orderToken);
     } catch (err) {
       stopStatusTimer();
-      setMessage(err.message || 'Не удалось получить статус заказа.', 'bad');
+      setMessage(stalledText(err, 'Не удалось получить статус заказа.'), 'bad');
     } finally {
       submitBtn.disabled = false;
       resuming = false;

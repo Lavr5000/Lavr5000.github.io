@@ -3,7 +3,14 @@
 //    so the user's retry recovers the SAME order; 2xx or a 4xx (except idempotency_in_progress) ends it;
 //    another form content gets a new key.
 // 2) apiError(): app errors are {error_code, message, retry_after}; nginx ones are {error: {code, message}}
-//    + Retry-After. The result is an Error with a Russian text, .status, .errorCode and .data.
+//    + Retry-After. The result is an Error with a Russian text, .status, .errorCode, .data and .retryAfter.
+// 3) TMR: the shared text of the 429 answer (assets/too-many-requests.js), loaded here for the flows that import
+//    this file.
+
+// the shared module of the 429 text; the flows read it as TMR
+import './too-many-requests.js?v=20261129-429';
+const TMR = globalThis.AIVibesTooManyRequests;
+export { TMR };
 
 const IDEM_STORE = 'aiv-order-idem';
 
@@ -39,12 +46,15 @@ export function apiError(res, data, path = '') {
   let text = message || 'Ошибка запроса.';
   if (res.status === 409 && code === 'order_duplicate') {
     text = `Заявка уже отправлена. Подождите ${wait || 10} сек. и обновите страницу.`;
-  } else if (res.status === 429 && (code === 'rate_limited' || !message)) {
-    text = `Слишком много запросов. Повторите через ${wait || 30} сек.`;
+  } else if (TMR.isRateLimit(res, data)) {
+    // the 429 of the request-rate limit: the HTML page of nginx limit_req (with or without Retry-After)
+    // and the app's rate_limited — one clear text, the wait is taken from Retry-After
+    text = TMR.message(res, data);
   } else if (res.status === 413 && !path.startsWith('/api/upload')) {
     text = 'Слишком большой запрос. Сократите текст в полях формы.';
   } else if (wait) {
     text += ` Повторите через ${wait} сек.`;
   }
-  return Object.assign(new Error(text), { status: res.status, errorCode: code, data });
+  // .retryAfter (seconds) is read by TMR.message()/pauseMs() when a status poll has to wait out the 429
+  return Object.assign(new Error(text), { status: res.status, errorCode: code, data, retryAfter: TMR.retryAfterSeconds(res, data) });
 }

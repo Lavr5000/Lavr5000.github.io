@@ -7,6 +7,10 @@
 (function () {
   'use strict';
   var API = 'https://api.ai-vibes.ru';
+  /* the shared text of the 429 answer: /assets/too-many-requests.js, loaded before this file;
+   * the page also works without it — then a 429 ends the poll as before */
+  var TMR = window.AIVibesTooManyRequests;
+  var MAX_RATE_LIMIT_PAUSES = 5;
   var q = new URLSearchParams(window.location.search);
   var n = q.get('n') || '';
   var valid = /^AV-[0-9A-F]{8}$/.test(n);
@@ -107,18 +111,61 @@
     return false; /* pending: банк ещё подтверждает */
   };
 
-  var startHandoff = function (r) {
-    var tries = 0;
+  /* A 429 («слишком много запросов подряд») in a handoff poll, or an answer that did not come at all (no network, or a
+   * 429 that nginx made without CORS headers — the browser does not let the page read it), is a pause, not a failure:
+   * the block is shown with its title and the note. Returns how long to wait (ms); -1 when the wait is too long for
+   * this page; 0 when the answer is neither. The poll only repeats a read (GET), it never makes an order.
+   * `a` is {res, j} (the answer and its parsed body) or the «no answer» error of the module;
+   * `p` is the id prefix of the block: ho- or rl- */
+  var throttled = function (a, block, p, title) {
+    if (!TMR) return 0;
+    var limited = TMR.isRateLimit(a.res, a.j);
+    if (!limited && !TMR.isNoAnswer(a)) return 0;
+    var seconds = limited ? (TMR.retryAfterSeconds(a.res, a.j) || TMR.DEFAULT_SECONDS) : TMR.DEFAULT_SECONDS;   /* no Retry-After: a minute */
+    show(block);
+    setText(p + '-number', n);
+    setText(p + '-title', title);
+    setText(p + '-lead', limited ? TMR.message(a.res, a.j, { poll: true }) : TMR.noAnswerMessage({ poll: true }));
+    return seconds > TMR.MAX_PAUSE_SECONDS ? -1 : seconds * 1000;
+  };
+  /* the 429 (or the silence) outlasts the pauses, or the wait is too long: the page asks no more — the text says
+   * to reload it; the poll starts again after that */
+  var stillThrottled = function (a, p) {
+    setText(p + '-lead', TMR.isRateLimit(a.res, a.j)
+      ? TMR.message(a.res, a.j, { again: 'обновите страницу' })
+      : TMR.noAnswerMessage({ again: 'обновите страницу' }));
+  };
+
+  /* the poll itself: one read every 5 s, up to 24 times; draw(j) returns true when there is nothing to wait for */
+  var watchHandoff = function (url, block, p, title, draw) {
+    var tries = 0, pauses = 0;
     var poll = function () {
-      var url = API + '/api/rieltor/handoff?n=' + encodeURIComponent(n) + '&r=' + encodeURIComponent(r);
       fetch(url, { cache: 'no-store' }).then(function (res) {
-        return res.ok ? res.json() : null;
-      }).then(function (j) {
-        if (render(j)) return;
+        /* the body is read patiently: the 429 page of nginx is HTML, and the answer itself is what matters */
+        return res.json().catch(function () { return null; }).then(function (j) { return { res: res, j: j }; });
+      }, function (e) {
+        /* no answer at all: the error of the module (its own pause and text); without the module the poll ends as before */
+        if (!TMR) throw e;
+        return TMR.noAnswer();
+      }).then(function (a) {
+        var wait = throttled(a, block, p, title);
+        if (wait) {
+          if (wait < 0) { stillThrottled(a, p); return; }   /* too long to wait on this page */
+          if (pauses < MAX_RATE_LIMIT_PAUSES) { pauses += 1; setTimeout(poll, wait); return; }
+          stillThrottled(a, p);
+          return;
+        }
+        pauses = 0;
+        if (draw(a.j)) return;
         if (++tries < 24) setTimeout(poll, 5000);
       }).catch(function () { /* без связи остаётся обычный текст страницы; письмо придёт отдельно */ });
     };
     poll();
+  };
+
+  var startHandoff = function (r) {
+    watchHandoff(API + '/api/rieltor/handoff?n=' + encodeURIComponent(n) + '&r=' + encodeURIComponent(r),
+      'spasibo-handoff', 'ho', 'Оплата получена, ссылка на бота готовится', render);
   };
 
   /* разовая услуга (usl-): банк вернул с номером заказа и r; подтверждение — опрос статуса заказа */
@@ -146,19 +193,9 @@
   };
 
   var startUslugi = function (r) {
-    var tries = 0;
-    var poll = function () {
-      var url = API + '/api/uslugi-site/handoff?n=' + encodeURIComponent(n) + '&r=' + encodeURIComponent(r);
-      fetch(url, { cache: 'no-store' }).then(function (res) {
-        return res.ok ? res.json() : null;
-      }).then(function (j) {
-        if (renderUslugi(j)) return;
-        if (++tries < 24) setTimeout(poll, 5000);
-      }).catch(function () { /* без связи остаётся текст «обрабатывается»; письмо с чеком придёт отдельно */ });
-    };
-    poll();
+    watchHandoff(API + '/api/uslugi-site/handoff?n=' + encodeURIComponent(n) + '&r=' + encodeURIComponent(r),
+      'spasibo-rieltor', 'rl', 'Оплата обрабатывается', renderUslugi);
   };
-
   if (q.get('fail') === '1') {
     show('spasibo-fail');
     var retry = $('retry-pay');

@@ -230,7 +230,7 @@ def main(argv=None) -> int:
             check("контакт" in msg(page).lower(), "bad contact -> a hint")
             check(len(router.calls) == before, "client validation sends nothing to the API")
             limits = page.evaluate("""async () => {
-              const m = await import('/idk-order.js?v=20261122-idk2');
+              const m = await import('/idk-order.js?v=20261129-429');
               const mk = (n, size, i) => ({name: n, size, lastModified: i});
               const many = Array.from({length: 22}, (_, i) => mk('f' + i + '.pdf', 10, i));
               const r1 = m.checkNewFiles(many, []);

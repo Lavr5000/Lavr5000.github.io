@@ -8,8 +8,8 @@ script. Scenarios:
   а) nakladnaya (shared engine assets/order-flow.js): POST /api/orders carries an Idempotency-Key that is a UUIDv4;
      a network failure keeps it -> the user's retry sends the SAME key; after a 200 the next order gets a NEW key;
   б) 409 order_duplicate -> «Заявка уже отправлена. Подождите N сек.»; the 4xx ends the key (next one is new);
-     413 from nginx ({error:{...}}) -> «Слишком большой запрос»; 429 rate_limited + Retry-After -> «Слишком много
-     запросов. Повторите через N сек.»;
+     413 from nginx ({error:{...}}) -> «Слишком большой запрос»; 429 rate_limited + Retry-After -> the shared text of
+     assets/too-many-requests.js, «…Подождите N секунд и нажмите ещё раз.»;
   в) the «Таблицы из PDF» dialog: UUIDv4 key, a network failure keeps it for the retry of the same file.
 Last line: IDEM status=ok|fail checks=<n>/<n>
 """
@@ -152,7 +152,8 @@ def main() -> int:
                                                        "status": 429}}, {"retry-after": "7"})]
             naklad_submit(page, api, 5)
             msg = naklad_msg(page)
-            check("Слишком много запросов" in msg and "7 сек" in msg, f"б: 429 rate_limited + Retry-After ({msg!r})")
+            check("Слишком много запросов подряд. Подождите 7 секунд и нажмите ещё раз." in msg,
+                  f"б: 429 rate_limited + Retry-After -> the shared text with the wait ({msg!r})")
             page.close()
 
             # --- в) «Таблицы из PDF» dialog: UUIDv4, same key on the retry of the same file ---

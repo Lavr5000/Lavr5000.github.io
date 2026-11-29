@@ -2,7 +2,7 @@ import {
   PAYMENT_ENABLED,
   CONSENT_VERSION
 } from './vedomost.config.js?v=vedomost-v3-2026-10';
-import { initOrderFlow } from './assets/order-flow.js?v=20261026-vd';
+import { initOrderFlow } from './assets/order-flow.js?v=20261129-429';
 
 // The order of «Ведомость материалов из РД» lives in a dialog on the catalog (products.html #vd-dialog,
 // PO 26.10 Р-4); vedomost-dialog.js opens it and passes the dialog as root plus the bank hooks.

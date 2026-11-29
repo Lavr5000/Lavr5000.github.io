@@ -212,7 +212,9 @@ def head_block(bid: str, has_pay: bool) -> str:
              f'<link rel="stylesheet" href="/assets/chrome.css?v={bid}" />',
              f'<script defer src="/assets/chrome.js?v={bid}"></script>']
     if has_pay:
-        lines += [f'<script defer src="/services.config.js?v={bid}"></script>',
+        # too-many-requests.js comes first: pay.js reads its text of the 429 answer through window.AIVibesTooManyRequests
+        lines += ['<script defer src="/assets/too-many-requests.js?v=20261129-429"></script>',
+                  f'<script defer src="/services.config.js?v={bid}"></script>',
                   f'<script defer src="/assets/pay.js?v={bid}"></script>']
     return "\n".join(lines)
 

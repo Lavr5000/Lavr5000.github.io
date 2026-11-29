@@ -13,6 +13,9 @@
 
   var API = 'https://api.ai-vibes.ru';
   var CONSENT_VERSION = 'uslugi-site-v3-2026-11';   // keep in sync with the backend consent text
+  /* the shared text of the 429 answer (nginx limit_req, the app's rate_limited): /assets/too-many-requests.js, loaded
+   * before this file; the page also works when the global is missing (then the old texts stay) */
+  var TMR = window.AIVibesTooManyRequests;
   /* D-1: the tile copy is fixed by the owner decision (for-linejka.md, block 1); only the price still comes from the catalog */
   var SUB_TITLE = 'Помощник риэлтора на вашем компьютере';
   var SUB_LEAD = 'Рутина по объекту за минуты: справка о цене, проверка документов, договоры.';
@@ -72,7 +75,13 @@
     set: function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* optional */ } }
   };
 
-  function errText(code) {
+  function errText(code, res, j, e) {
+    /* 429 of the request-rate limit (nginx answers with an HTML page, the app with {error: "rate_limited"}): one clear
+       text for both, the wait is taken from Retry-After; the order is sent again only by the user's press */
+    if (res && TMR && TMR.isRateLimit(res, j)) return TMR.message(res, j);
+    /* no answer at all (no network, timeout, or a 429 that nginx made without CORS headers — the browser does not let
+       the page read it): wait and press again; «write to us» stays as the way around */
+    if (TMR && e && (e.name === 'TypeError' || e.name === 'AbortError')) return TMR.noAnswerMessage({ manual: true });
     if (code === 'rate_limited') return 'Слишком много попыток. Подождите минуту и попробуйте ещё раз.';
     if (code === 'service_disabled') return 'Услуга временно закрыта для оплаты на сайте. Можно заказать её в боте.';
     if (code === 'bad_email') return 'Проверьте адрес почты: на него придёт кассовый чек.';
@@ -174,7 +183,8 @@
         body: JSON.stringify(body),
         signal: stop ? stop.signal : undefined
       }).then(function (res) {
-        return res.json().then(function (j) { return { ok: res.ok, j: j }; });
+        /* the body is read patiently: the 429 page of nginx is HTML, and the answer itself is what matters */
+        return res.json().catch(function () { return null; }).then(function (j) { return { ok: res.ok, j: j, res: res }; });
       }).then(function (r) {
         /* 2026-11-17 (inna-free-mode, З-2): the personal code of the free road does NOT make an order here — the
            backend answers a deep link into the bot, where the free order is made by the chat itself. No bank, no
@@ -188,11 +198,11 @@
           window.location.href = r.j.payment_url;
           return;
         }
-        throw { code: r.j && r.j.error };
+        throw { code: r.j && r.j.error, j: r.j, res: r.res };
       }).catch(function (e) {
         if (timer) clearTimeout(timer);
         submit.disabled = false;
-        err.textContent = errText(e && e.code);
+        err.textContent = errText(e && e.code, e && e.res, e && e.j, e);
         err.hidden = false;
       });
     });

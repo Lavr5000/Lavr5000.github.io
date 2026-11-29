@@ -1,5 +1,8 @@
 import { API_ORIGIN } from './vedomost.config.js';
+// the shared text of the 429 answer (nginx limit_req, the app's rate_limited) and of a request without an answer
+import './assets/too-many-requests.js?v=20261129-429';
 
+const TMR = globalThis.AIVibesTooManyRequests;
 const params = new URLSearchParams(location.hash.slice(1));
 const token = params.get('t');
 const preselect = params.get('s');
@@ -22,10 +25,15 @@ function node(tag, className = '', text = '') {
   return el;
 }
 
-async function api(path, options = {}) {
-  const res = await fetch(`${API_ORIGIN}${path}`, options);
+// again: the words of the 429 text after «and ...» — the rating is sent again by a press, the form opens by a reload
+async function api(path, options = {}, again = 'нажмите ещё раз') {
+  // a request without an answer (no network, or an answer the browser could not read — a 429 without CORS headers)
+  // gets its own clear error instead of «Failed to fetch»; the words after the wait are those of this call
+  const res = await fetch(`${API_ORIGIN}${path}`, options).catch(TMR.noAnswer);
+  if (TMR.isNoAnswer(res)) throw new Error(TMR.noAnswerMessage({ again }));
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (TMR.isRateLimit(res, data)) throw new Error(TMR.message(res, data, { again }));
     const wait = data.retry_after ? ` Повторите через ${data.retry_after} сек.` : '';
     throw new Error(`${data.message || 'Ошибка запроса.'}${wait}`);
   }
@@ -144,7 +152,7 @@ async function init() {
   }
   renderMessage('Проверяем ссылку...', '');
   try {
-    const info = await api('/api/rate', { headers: { Authorization: `Bearer ${token}` } });
+    const info = await api('/api/rate', { headers: { Authorization: `Bearer ${token}` } }, 'обновите страницу');
     if (info.already_rated) {
       renderMessage('Спасибо, оценка учтена', 'Мы уже приняли ответ по этой ведомости.', 'ok');
       return;

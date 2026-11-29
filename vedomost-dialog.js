@@ -3,7 +3,7 @@
 // its href stays as the no-JS fallback. The dialog also opens by itself for #vedomost in the address and
 // after the return from the bank (a stored order token). While the browser goes to the bank the dialog is
 // locked: Esc, the backdrop and the close button do nothing. Same pattern as pdf-tables-dialog.js.
-import { mountVedomostOrder } from './vedomost.js?v=20261026-vd';
+import { mountVedomostOrder } from './vedomost.js?v=20261129-429';
 
 const STORE_KEY = 'av-vd:order-token';   // survives the round-trip through the bank page
 const HASH = '#vedomost';
