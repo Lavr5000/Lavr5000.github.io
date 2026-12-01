@@ -21,6 +21,9 @@ let failures = 0, cases = 0;
 function run(search, { responses = [], storage = {}, raw = [], tmr = true } = {}) {
   const els = Object.fromEntries(IDS.map(id => [id, { hidden: true, textContent: "", href: "", addEventListener() {} }]));
   els["spasibo-plain"].hidden = false; // the page opens with the plain text, as in the markup
+  // the retry button keeps its handlers, so a test can press it
+  const pressed = [];
+  Object.assign(els["retry-pay"], { href: "/#tarify", addEventListener: (type, fn) => { if (type === "click") pressed.push(fn); } });
   const fetched = [];
   const timers = [];
   const replaced = [];
@@ -47,7 +50,7 @@ function run(search, { responses = [], storage = {}, raw = [], tmr = true } = {}
   vm.createContext(sandbox);
   if (tmr) vm.runInContext(tmrSrc, sandbox);
   vm.runInContext(src, sandbox);
-  return { els, fetched, timers, replaced, store };
+  return { els, fetched, timers, replaced, store, pressed };
 }
 
 const flush = () => new Promise(r => setImmediate(r));
@@ -129,6 +132,31 @@ for (const [status, word] of [["bound", "уже подключён"], ["check_ma
   check("fail page", visible(f).join() === "spasibo-fail");
   const p = run("");
   check("plain page", visible(p).join() === "spasibo-plain");
+}
+
+// 9a. «Попробовать снова» after a failed payment: a one-off service goes back to the services of /rieltor/, the rest as before
+{
+  const storage = { "av-pay:setup-start": "1" };
+  const same = (name, got, want) => check(name, got === want, `expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`);
+  const press = h => { for (const fn of h.pressed) fn({}); return h.store["av-pay:retry"] ?? null; };
+  const only = (name, h) => {
+    same(`${name}: only the fail block`, visible(h).join(), "spasibo-fail");
+    same(`${name}: no requests`, h.fetched.length, 0);
+  };
+  const u = run("?fail=1&n=usl-1a2b3c4d", { storage });
+  await settle(u);
+  same("retry 1a: usl- href", u.els["retry-pay"].href, "/rieltor/#uslugi");
+  same("retry 1b: usl- has no click handler", u.pressed.length, 0);
+  same("retry 1c: usl- press leaves no mark", press(u), null);
+  only("retry 3 usl-", u);
+  const others = ["?fail=1&n=AV-0123ABCD", "?fail=1", "?fail=1&n=usl-XYZ", "?fail=1&n=usl-1a2b3c4d/..", "?fail=1&n=usl-1A2B3C4D"];
+  for (const [k, search] of others.entries()) {
+    const h = run(search, { storage });
+    await settle(h);
+    same(`retry 2.${k + 1}: old href`, h.els["retry-pay"].href, "/#tarify");
+    same(`retry 2.${k + 1}: press leaves the old mark`, press(h), "setup-start");
+    only(`retry 3.${k + 1}`, h);
+  }
 }
 
 // 10. a one-off service order (usl-…): its own handoff endpoint, lowercase hex key, r hidden and kept

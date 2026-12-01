@@ -199,7 +199,8 @@
   if (q.get('fail') === '1') {
     show('spasibo-fail');
     var retry = $('retry-pay');
-    if (retry) retry.addEventListener('click', function () {
+    if (retry && isUslugi) retry.href = '/rieltor/#uslugi';
+    else if (retry) retry.addEventListener('click', function () {
       try {
         var id = ['setup-start', 'setup-vip', 'setup-rieltor'].filter(function (s) { return sessionStorage.getItem('av-pay:' + s); })[0];
         if (id) sessionStorage.setItem('av-pay:retry', id);
