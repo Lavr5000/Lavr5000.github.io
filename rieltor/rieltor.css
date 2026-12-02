@@ -78,7 +78,36 @@
 .rl-compare tbody tr:last-child th,.rl-compare tbody tr:last-child td{border-bottom:0}
 .rl-compare-hint{margin:12px 0 0;color:var(--on-paper-2);font-size:15px}
 
+/* 2026-12-02: the two areas under h1 (plain anchors to the sections) and the section headings of the grid */
+.rl-areas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rl-area{
+  display:grid;align-content:start;gap:6px;min-width:0;min-height:88px;padding:14px 16px;
+  border:1px solid color-mix(in srgb, var(--brass) 60%, transparent);border-radius:6px;
+  background:color-mix(in srgb, var(--ink) 55%, transparent);color:var(--on-ink);text-decoration:none;
+}
+.rl-area:hover{border-color:var(--brass)}
+.rl-area:focus-visible{outline:3px solid var(--brass);outline-offset:3px}
+.rl-area-t{font-family:var(--display);font-size:clamp(21px,2.2vw,26px);line-height:1.15}
+.rl-area-i{margin-left:8px;color:var(--brass)}
+.rl-area-d{font-size:15px;line-height:1.35;color:var(--on-ink-2);overflow-wrap:anywhere}
+.rl-anchor{height:0}
+.rl-sec-h{grid-column:1 / -1;margin:clamp(14px,2vw,26px) 0 0;font-family:var(--display);font-size:clamp(26px,3vw,34px);line-height:1.15;color:var(--on-paper)}
+.rl-sec-h:first-child{margin-top:0}
+.rl-sec-h:focus{outline:none}
+.rl-sec-h:focus-visible{outline:3px solid var(--brass-deep);outline-offset:4px}
+
+/* 2026-12-02: at 320 px the shared header was 11 px wider than the screen (the menu button, on BASE_SHA too; S10).
+   chrome.css stays as it is and loads after this file, so the page narrows its own header with a stronger selector. */
+@media (max-width:340px){
+  .chrome .chrome-in{gap:6px}
+  .chrome .chrome-brand{gap:6px}
+  .chrome .chrome-in>.chrome-cta{padding:0 6px}
+}
+
 @media (max-width:767px){
+  .rl-areas{gap:8px}
+  .rl-area{padding:12px}
+  .rl-area-d{font-size:14px}
   .rl-grid{grid-template-columns:1fr}
   .rl-tile--subscription{grid-template-columns:1fr}
   .rl-sub-main,.rl-side{grid-column:1;grid-row:auto}

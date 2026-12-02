@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="stylesheet" href="/assets/fonts.css?v=20260813-vitrina" />
 <link rel="stylesheet" href="/assets/site3.css?v=664290540435" />
-<link rel="stylesheet" href="/rieltor/rieltor.css?v=20261124-demo" />
+<link rel="stylesheet" href="/rieltor/rieltor.css?v=20261202-sections" />
 <link rel="stylesheet" href="/rieltor/demo/demo.css?v=20261124" />
 <script defer src="/uslugi.catalog.js?v=20261025"></script>
 <script defer src="/assets/scene-guard.js?v=20261114-s2"></script>
@@ -20,7 +20,7 @@
 <script defer src="/assets/scene2.js?v=20261114-ph"></script>
 <script defer src="/rieltor/demo/demo.js?v=20261124"></script>
 <script defer src="/assets/too-many-requests.js?v=20261129-429"></script>
-<script defer src="/rieltor/rieltor.js?v=20261129-429"></script>
+<script defer src="/rieltor/rieltor.js?v=20261202-sections"></script>
 <!-- chrome:head:begin (scripts/build_chrome.py) -->
 <link rel="stylesheet" href="/assets/tokens.css?v=664290540435" />
 <meta name="build" content="664290540435" />
@@ -72,6 +72,10 @@
       <div class="scene2-hero-in">
         <p class="kicker">Для риелторов</p>
         <h1 id="hero-title">Из сотен объявлений — к одной сделке</h1>
+        <nav class="rl-areas" aria-label="Услуги по направлениям">
+          <a class="rl-area" href="#prodazha"><span class="rl-area-t">Продажа<span class="rl-area-i" aria-hidden="true">↓</span></span> <span class="rl-area-d">Справка о цене, проверка, фото, договоры</span></a>
+          <a class="rl-area" href="#arenda"><span class="rl-area-t">Аренда<span class="rl-area-i" aria-hidden="true">↓</span></span> <span class="rl-area-d">Инвестподбор. Договор и проверка – скоро</span></a>
+        </nav>
         <p class="lead">Справка о цене, первичная юридическая проверка, фото до/после и планировка, договор купли-продажи
           и предварительный договор с задатком. Ничего не нужно ставить: оплачиваете на сайте или в боте MAX и получаете
           готовые файлы в чате с ботом. Помощник на вашем компьютере (подписка) — скоро.</p>
@@ -107,7 +111,9 @@
       <p class="lead">Цена на плитке окончательная. Оплатить можно прямо на сайте (после оплаты продолжите в чате с ботом)
         или заказать в боте MAX. Услуги со словом «скоро» пока не принимаются.</p>
     </div>
-    <div class="rl-grid" id="uslugi-tiles"></div>
+    <div class="rl-anchor" id="prodazha"></div>
+    <div class="rl-anchor" id="arenda"></div>
+    <div class="rl-grid" id="uslugi-tiles" data-build="fallback"></div>
     <!-- USLUGI:BEGIN -->
 <ul class="uslugi-fallback" data-uslugi-sha256="6a473aec7e1ad0b9203d35c91b32b3107a538ad48adbf4c9e55e128a9e050f73" data-uslugi-version="2026-11-08.2">
 <li class="uslugi-tile" data-uslugi-id="spravka-cena" data-enabled="1"><span class="uslugi-title">Информационно-аналитическая справка о цене объекта</span> <span class="uslugi-price">75 ₽</span> <a class="uslugi-btn" href="https://max.ru/id644404692540_3_bot?start=usl-spravka-cena" rel="noopener">Заказать в боте</a></li>

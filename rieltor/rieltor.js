@@ -316,8 +316,137 @@
   }
 
   var frag;
-  try { frag = build(); } catch (e) { return; }
-  root.appendChild(frag);
+
+  /* 2026-12-02 (rieltor-sections): the grid is split into «Продажа», «Аренда» and «Другие услуги». Everything above
+     `var frag;` (the tiles, the pay form, the order request) is the old code byte for byte; this part only regroups the
+     tiles that build() made. The two areas under h1 are plain anchors (#prodazha, #arenda): the browser handles the
+     address, «back», «forward» and modified clicks; there is no click, history or scroll handler here.
+     data-build on the grid: «fallback» (from the HTML: no JS, a bad catalog or a failed build(); the static list stays),
+     «flat» (the sections failed: the old flat grid made by build() again, the order works), «ok». */
+  var SALE = ['spravka-cena', 'yurproverka', 'foto-plan', 'dkp', 'predv-dkp'];
+  var RENT = ['arenda', 'invest-podbor', 'yurproverka-arenda'];
+  var STUB_ID = 'yurproverka-arenda';               // until the site catalog has it, «Аренда» ends with a «скоро» stub
+  var STUB_TITLE = 'Юридическая проверка перед арендой';
+  var SECTIONS = [
+    { key: 'prodazha', title: 'Продажа' },
+    { key: 'arenda', title: 'Аренда' },
+    { key: 'drugie', title: 'Другие услуги' }
+  ];
+  var ANCHORS = ['prodazha', 'arenda'];             // the ids of the static anchors in the HTML and of the two headings
+
+  /* the reason code only: no catalog data, nothing of the visitor */
+  function say(code) {
+    try { if (window.console && console.warn) console.warn('rieltor-sections: ' + code); } catch (e) { /* no console */ }
+  }
+
+  function placeOf(t) {
+    var kind = t.getAttribute('data-kind');
+    var id = t.getAttribute('data-uslugi-id');
+    if (kind === 'subscription' && t.getAttribute('data-enabled') === '1') return 'top';
+    if (kind === 'service' && RENT.indexOf(id) >= 0) return 'arenda';
+    if (kind === 'service' && SALE.indexOf(id) >= 0) return 'prodazha';
+    return 'drugie';
+  }
+
+  /* the plan: which tile goes where. It only reads the built fragment; a tile seen twice is an error here, a lost
+     tile is caught by sections() when it counts the tiles of the new fragment. */
+  function planSections(built) {
+    var p = { top: [], prodazha: [], arenda: [], drugie: [], stub: true, n: 0 };
+    var seen = {};
+    var n = 0;
+    for (var node = built.firstChild; node; node = node.nextSibling) {
+      if (node.nodeType !== 1 || !node.hasAttribute('data-uslugi-id')) throw new Error('plan: not a tile');
+      var key = node.getAttribute('data-kind') + ':' + node.getAttribute('data-uslugi-id');
+      if (seen[key]) throw new Error('plan: a tile twice');
+      seen[key] = true;
+      if (node.getAttribute('data-uslugi-id') === STUB_ID) p.stub = false;
+      p[placeOf(node)].push(node);
+      n++;
+    }
+    p.n = n;
+    return p;
+  }
+
+  function sectionHeading(s) {
+    var h = el('h2', 'rl-sec-h', s.title);
+    h.setAttribute('data-section', s.key);
+    return h;
+  }
+
+  function stubTile() {
+    var t = el('article', 'rl-tile rl-tile--stub');
+    t.appendChild(el('h3', 'rl-title', STUB_TITLE));
+    soon(t);
+    return t;
+  }
+
+  /* the new fragment: the open subscription first, then the sections; headings span the grid, tiles stay its children */
+  function sections(built) {
+    var p = planSections(built);
+    var out = document.createDocumentFragment();
+    p.top.forEach(function (t) { out.appendChild(t); });
+    SECTIONS.forEach(function (s) {
+      var list = p[s.key].slice();
+      if (s.key === 'arenda' && p.stub) list.push(stubTile());
+      if (!list.length) return;                     // an empty section gets no heading
+      out.appendChild(sectionHeading(s));
+      list.forEach(function (t) { out.appendChild(t); });
+    });
+    var got = 0;                                    // every tile of build() exactly once in the new fragment
+    for (var c = out.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 1 && c.hasAttribute('data-uslugi-id')) got++;
+    }
+    if (got !== p.n) throw new Error('sections: ' + got + ' of ' + p.n + ' tiles');
+    return out;
+  }
+
+  /* after the grid is in: the static anchors give their ids to the headings (an empty section keeps its anchor) */
+  function moveIds() {
+    ANCHORS.forEach(function (key) {
+      var h = root.querySelector('h2[data-section="' + key + '"]');
+      if (!h) return;
+      var a = document.getElementById(key);
+      if (a && a !== h && a.parentNode) a.parentNode.removeChild(a);
+      h.setAttribute('tabindex', '-1');
+      h.id = key;
+    });
+  }
+
+  function navType() {
+    try {
+      var e = performance.getEntriesByType('navigation')[0];
+      if (e && e.type) return e.type;
+    } catch (x) { /* an old browser */ }
+    try {
+      var t = performance.navigation.type;
+      return t === 0 ? 'navigate' : t === 1 ? 'reload' : t === 2 ? 'back_forward' : '';
+    } catch (x) { return ''; }
+  }
+
+  /* a plain open of /rieltor/#prodazha or #arenda: the heading did not exist when the browser looked for the anchor,
+     so it is brought into view once. Not on reload or «back»/«forward»: there the browser restores its own place. */
+  function openedAt() {
+    var hash = window.location.hash;
+    if (hash !== '#prodazha' && hash !== '#arenda') return;
+    if (navType() !== 'navigate') return;
+    var h = document.getElementById(hash.slice(1));
+    if (h && h.tagName === 'H2') h.scrollIntoView();
+  }
+
+  try { frag = build(); } catch (e) { say('build'); return; }
+  var mode = 'ok';
+  try {
+    frag = sections(frag);
+  } catch (e) {
+    mode = 'flat';
+    say('flat');
+    try { frag = build(); } catch (e2) { say('build'); return; }
+  }
+  root.appendChild(frag);                           // the one insertion
   var fallback = document.querySelector('.uslugi-fallback');
   if (fallback && fallback.parentNode) fallback.parentNode.removeChild(fallback);
+  root.setAttribute('data-build', mode);
+  if (mode !== 'ok') return;
+  try { moveIds(); } catch (e) { say('ids'); return; }
+  try { openedAt(); } catch (e) { say('scroll'); }
 })();
