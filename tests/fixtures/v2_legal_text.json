@@ -1,13 +1,13 @@
 {
- "generated": "2026-11-27",
+ "generated": "2026-11-30",
  "source": "https://ai-vibes.ru",
  "algorithm": "sha256(utf8(innerText of <main>; CRLF->LF; trailing spaces stripped per line; outer newlines stripped))",
  "pages": {
-  "/oferta.html": "5ece64f55f23e7c950c710aa7aa679b752809276a5223595be1bb41d905cb0d9",
-  "/privacy.html": "b517e192591a8f7f01f2d8ae02e0c5932a0496758f981df9457b82db3374b62b"
+  "/oferta.html": "1f4500b996faee527059bcf805f90dd223c34e0e759d2380395b007c549c3032",
+  "/privacy.html": "3038936a225aec57ff5bd123a67f13c618c0798a977d111c2a4c1779e9636196"
  },
  "chars": {
-  "/oferta.html": 69033,
-  "/privacy.html": 27505
+  "/oferta.html": 70066,
+  "/privacy.html": 28365
  }
 }

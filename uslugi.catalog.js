@@ -228,6 +228,7 @@ window.USLUGI_CATALOG = {
    "promo_price_kop": 5625,
    "result_format": "pdf",
    "review_mode": "auto",
+   "side": "sale",
    "skill": "otchet-o-cene",
    "title": "Информационно-аналитическая справка о цене объекта",
    "version": "1"
@@ -343,8 +344,125 @@ window.USLUGI_CATALOG = {
    "promo_price_kop": 3750,
    "result_format": "pdf",
    "review_mode": "auto",
+   "side": "sale",
    "skill": "egrn-i-papka",
    "title": "Первичная юридическая проверка",
+   "version": "0"
+  },
+  {
+   "allow_live": false,
+   "decision": "2026-11-24 08:53",
+   "deliver_minutes": 30,
+   "disclaimer": "Первичная проверка перед арендой: не юридическая консультация и не юридическое заключение. Итоговую проверку документов осуществляет юрист.",
+   "enabled": true,
+   "evidence": {
+    "owner_override": "2026-11-30 01:50"
+   },
+   "id": "yurproverka-arenda",
+   "input_deadline_h": 72,
+   "inputs": [
+    {
+     "key": "egrn",
+     "kind": "file",
+     "prompt": "Выписка ЕГРН на квартиру (PDF или фото).",
+     "required": true,
+     "validate": {
+      "count": [
+       1,
+       5
+      ],
+      "ext": [
+       "pdf",
+       "jpg",
+       "jpeg",
+       "png"
+      ],
+      "formats_v2": "any",
+      "max_mb": 20
+     }
+    },
+    {
+     "key": "osnovaniya",
+     "kind": "file",
+     "prompt": "Документы-основания права, доверенность на сдачу, согласие сособственника, разрешение органа опеки, договор аренды при поднайме, если есть. Если нет, напишите «нет».",
+     "required": false,
+     "validate": {
+      "count": [
+       1,
+       5
+      ],
+      "ext": [
+       "pdf",
+       "jpg",
+       "jpeg",
+       "png"
+      ],
+      "formats_v2": "any",
+      "max_mb": 20
+     }
+    },
+    {
+     "key": "pasporta",
+     "kind": "file",
+     "prompt": "Паспорт того, кто сдаёт квартиру (первым), и паспорта собственников, если есть. Если нет, напишите «нет».",
+     "required": false,
+     "validate": {
+      "count": [
+       1,
+       5
+      ],
+      "ext": [
+       "pdf",
+       "jpg",
+       "jpeg",
+       "png"
+      ],
+      "formats_v2": "any",
+      "max_mb": 20
+     }
+    },
+    {
+     "key": "proekt_dogovora",
+     "kind": "file",
+     "prompt": "Проект договора найма, если уже есть (PDF, Word или фото). Если нет, напишите «нет».",
+     "required": false,
+     "validate": {
+      "count": [
+       1,
+       5
+      ],
+      "ext": [
+       "pdf",
+       "jpg",
+       "jpeg",
+       "png"
+      ],
+      "formats_v2": "any",
+      "max_mb": 20,
+      "pd_scan": true
+     }
+    },
+    {
+     "key": "zadanie",
+     "kind": "text",
+     "prompt": "Что именно проверить и что уже известно о квартире и о том, кто её сдаёт.",
+     "required": true,
+     "validate": {
+      "max_len": 1000,
+      "pd_scan": true
+     }
+    }
+   ],
+   "precheck": [],
+   "price_kop": 5000,
+   "price_label": "50 ₽",
+   "promo_decision": "2026-11-24 08:53",
+   "promo_price_kop": 3750,
+   "result_format": "pdf",
+   "review_mode": "auto",
+   "side": "rent",
+   "skill": "egrn-i-papka",
+   "title": "Юридическая проверка перед арендой",
    "version": "0"
   },
   {
@@ -436,6 +554,7 @@ window.USLUGI_CATALOG = {
    "promo_price_kop": 11250,
    "result_format": "zip",
    "review_mode": "auto",
+   "side": "sale",
    "skill": "foto-posle-remonta",
    "title": "Фото до/после и планировка",
    "version": "1"
@@ -510,6 +629,7 @@ window.USLUGI_CATALOG = {
    "promo_price_kop": 3750,
    "result_format": "zip",
    "review_mode": "auto",
+   "side": "sale",
    "skill": "dokument-po-shablonu",
    "title": "Договор купли-продажи, акт приёма-передачи и расписка",
    "version": "1"
@@ -604,32 +724,47 @@ window.USLUGI_CATALOG = {
    "promo_price_kop": 3750,
    "result_format": "zip",
    "review_mode": "auto",
+   "side": "sale",
    "skill": "dokument-po-shablonu",
    "title": "Предварительный договор, соглашение о задатке, расписка и опись имущества",
    "version": "1"
   },
   {
-   "allow_live": false,
+   "allow_live": true,
    "decision": "2026-11-24 08:53",
-   "deliver_minutes": 30,
-   "enabled": false,
+   "deliver_minutes": 1440,
+   "disclaimer": "Пришлите выписку ЕГРН и опишите стороны, условия и что остаётся в квартире. Срок готовности: 24 ч. Это проект договора, не юридическая консультация; стороны проверяют его перед подписанием. Выписка обезличивается на компьютере исполнителя.",
+   "enabled": true,
+   "evidence": {
+    "owner_override": "2026-11-30 01:50"
+   },
    "id": "arenda",
    "input_deadline_h": 72,
    "inputs": [
     {
-     "key": "storony",
-     "kind": "text",
-     "prompt": "Стороны: арендодатель и арендатор.",
+     "key": "egrn",
+     "kind": "file",
+     "prompt": "Выписка ЕГРН на квартиру (электронная из Госуслуг/Росреестра или фото/скан всех страниц).",
      "required": true,
      "validate": {
-      "max_len": 1000,
-      "pd_scan": true
+      "count": [
+       1,
+       5
+      ],
+      "ext": [
+       "pdf",
+       "jpg",
+       "jpeg",
+       "png"
+      ],
+      "formats_v2": "any",
+      "max_mb": 20
      }
     },
     {
-     "key": "obekt",
+     "key": "storony",
      "kind": "text",
-     "prompt": "Объект: адрес, площадь, что передаётся вместе с ним.",
+     "prompt": "Кто сдаёт (собственник или представитель по доверенности) и кто снимает; кто будет проживать.",
      "required": true,
      "validate": {
       "max_len": 1000,
@@ -639,10 +774,20 @@ window.USLUGI_CATALOG = {
     {
      "key": "usloviya",
      "kind": "text",
-     "prompt": "Условия: срок, плата, залог, кто платит коммунальные.",
+     "prompt": "Срок (с какого по какое), плата в месяц и до какого числа, депозит и на что он делится, что входит в плату, животные/курение, наличные или перевод.",
      "required": true,
      "validate": {
       "max_len": 1000,
+      "pd_scan": true
+     }
+    },
+    {
+     "key": "imushchestvo",
+     "kind": "text",
+     "prompt": "Сколько комнат и что остаётся в квартире — списком, по строке на вещь, можно с количеством.",
+     "required": true,
+     "validate": {
+      "max_len": 2000,
       "pd_scan": true
      }
     }
@@ -652,11 +797,12 @@ window.USLUGI_CATALOG = {
    "price_label": "50 ₽",
    "promo_decision": "2026-11-24 08:53",
    "promo_price_kop": 3750,
-   "result_format": "docx",
+   "result_format": "zip",
    "review_mode": "auto",
+   "side": "rent",
    "skill": "dokument-po-shablonu",
    "title": "Договор аренды с описью, актами и графиком платежей",
-   "version": "0"
+   "version": "1"
   },
   {
    "allow_live": true,
@@ -805,12 +951,13 @@ window.USLUGI_CATALOG = {
    "promo_price_kop": 7500,
    "result_format": "pdf",
    "review_mode": "auto",
+   "side": "rent",
    "skill": "invest-podbor",
    "title": "Инвестподбор квартиры под аренду",
    "version": "0"
   }
  ],
- "sha256": "6a473aec7e1ad0b9203d35c91b32b3107a538ad48adbf4c9e55e128a9e050f73",
+ "sha256": "ae4adfbc0b78d7d29fc20cf1b1c6d2e784f62b5bc60199a93b087b8ceb121282",
  "subscription": {
   "decision": "2026-10-25 14:37",
   "enabled": false,
