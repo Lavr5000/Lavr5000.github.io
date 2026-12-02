@@ -412,6 +412,16 @@ def _(ctx):
 @case("render.ids_and_kinds_in_catalog_order", browser=True)
 def _(ctx):
     exp = expected_tiles(catalog())
+    # 2026-12-02 (rieltor-sections, live since 1decb22): rieltor.js regroups the tiles - open subscription, «Продажа»,
+    # «Аренда», «Другие услуги» - keeping the catalog order inside each group (placeOf in rieltor.js)
+    sale = ['spravka-cena', 'yurproverka', 'foto-plan', 'dkp', 'predv-dkp']
+    rent = ['arenda', 'invest-podbor', 'yurproverka-arenda']
+    def place(e):
+        if e["kind"] == "subscription" and e["enabled"]: return 0
+        if e["kind"] == "service" and e["id"] in sale: return 1
+        if e["kind"] == "service" and e["id"] in rent: return 2
+        return 3
+    exp = sorted(exp, key=place)                       # stable: catalog order inside a group
     t = tiles_of(View(ctx.br, ctx.base))
     assert [(x["id"], x["kind"]) for x in t] == [(e["id"], e["kind"]) for e in exp], [(x["id"], x["kind"]) for x in t]
 
@@ -489,7 +499,9 @@ def _(ctx):
         assert x["enabled"] == "0" and x["soon"] == "скоро", f"{s['id']}: soon={x['soon']!r} enabled={x['enabled']!r}"
         assert not x["links"] and x["buttons"] == 0, f"{s['id']}: has a button or link {x['links']}"
         assert x["price"] is None and "₽" not in x["text"], f"{s['id']}: shows a price"
-    assert seen >= 1
+    # 2026-12-02: every service of the catalog is open (arenda, yurproverka-arenda opened); the «скоро» look is still
+    # checked on the closed bundle and the backlog tiles (backlog.soon_without_button_or_price)
+    assert seen >= 1 or all(s["enabled"] for s in cat["services"])
 
 
 @case("backlog.soon_without_button_or_price", browser=True)
