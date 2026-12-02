@@ -695,7 +695,8 @@ def _(ctx):
     settle(v.pg, 100)
     ht = hint.inner_text()
     assert hint.is_visible() and ht.startswith("Если промокод действителен"), f"the hint must be conditional: {ht!r}"
-    want = str(svc["promo_price_kop"] // 100)
+    k = int(svc["promo_price_kop"])   # PO 2026-12-02 11:05: the promo price has kopecks since fffc350 (56,25 ₽), not only roubles
+    want = f"{k // 100:,}".replace(",", " ") + (f",{k % 100:02d}" if k % 100 else "")
     assert re.search(want + r"\s?₽", ht.replace(NB, " ")), f"the hint lacks the promo price {want}: {ht!r}"
     tile.locator(".rl-pay-check").check()
     tile.locator(".rl-pay button[type=submit]").click()
