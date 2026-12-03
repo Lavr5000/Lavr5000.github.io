@@ -175,6 +175,26 @@ for (const [status, word] of [["bound", "уже подключён"], ["check_ma
   await settle(g);
   check("uslugi: hex key ignored for AV- orders", g.fetched.length === 0);
 }
+// 10b. uslugi: the fallback code (DKP p.1) is shown only when the server sends a well-formed `code`
+{
+  const LINK = "https://max.ru/id644404692540_3_bot?start=usl_TOKEN1234567890ABCDEF";
+  const h = run(USL, { responses: [{ status: "paid", link: LINK, code: "K7QM-2X4P" }] });
+  await settle(h);
+  check("uslugi code: shown with the server field", !h.els["rl-code-wrap"].hidden && h.els["rl-code"].textContent === "K7QM-2X4P", h.els["rl-code"].textContent);
+  check("uslugi code: tells to press the bot button", h.els["rl-fallback"].textContent.includes("Я оплатил на сайте"), h.els["rl-fallback"].textContent);
+  check("uslugi code: the link stays", !h.els["rl-link-wrap"].hidden);
+  const n = run(USL, { responses: [{ status: "paid", link: LINK }] });
+  await settle(n);
+  check("uslugi code: no field - no block (old server)", n.els["rl-code-wrap"].hidden && n.els["rl-code"].textContent === "");
+  for (const bad of ["k7qm-2x4p", "K7QM2X4P", "K7QO-2X4P", "K7QM-2X1P", "<b>x</b>", 12345678]) {
+    const b = run(USL, { responses: [{ status: "paid", link: LINK, code: bad }] });
+    await settle(b);
+    check(`uslugi code: malformed ${bad} never shown`, b.els["rl-code-wrap"].hidden && b.els["rl-code"].textContent === "");
+  }
+  const pnd = run(USL, { responses: [{ status: "pending", code: "K7QM-2X4P" }] });
+  await settle(pnd, 1);
+  check("uslugi code: not shown before paid", pnd.els["rl-code-wrap"].hidden && pnd.els["rl-code"].textContent === "");
+}
 // 11. uslugi pending → the page keeps polling and does not invent a link
 {
   const h = run("?n=usl-1a2b3c4d&r=0123456789abcdef0123", { responses: [{ status: "pending" }] });

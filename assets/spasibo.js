@@ -169,9 +169,10 @@
   };
 
   /* разовая услуга (usl-): банк вернул с номером заказа и r; подтверждение — опрос статуса заказа */
+  var USL_CODE = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}$/;   /* код услуги: 8 знаков без I L O 0 1 */
   var renderUslugi = function (j) {
     setText('rl-number', n);
-    setHidden('rl-link-wrap', true); setHidden('rl-code-wrap', true); setText('rl-note', '');
+    setHidden('rl-link-wrap', true); setHidden('rl-code-wrap', true); setText('rl-note', ''); setText('rl-code', '');
     show('spasibo-rieltor');
     if (j && j.status === 'paid' && typeof j.link === 'string' && SAFE_LINK.test(j.link)) {
       setText('rl-title', 'Оплата получена');
@@ -180,6 +181,12 @@
       setHidden('rl-link-wrap', false);
       setText('rl-fallback', 'Ссылка не открылась? Напишите нам и назовите номер заказа выше — отправим новую.');
       setText('rl-note', 'Ссылка одноразовая: открывается один раз и привязывает заказ к первому чату.');
+      /* ДКП п. 1 (03.12): запасной код, если сервер его отдал; старый сервер поля code не шлёт — блока нет */
+      if (typeof j.code === 'string' && USL_CODE.test(j.code)) {
+        setText('rl-fallback', 'Если ссылка не открылась: откройте бота в MAX, нажмите «Я оплатил на сайте» и введите код');
+        setText('rl-code', j.code);
+        setHidden('rl-code-wrap', false);
+      }
       return true;
     }
     if (j && (j.status === 'expired' || j.status === 'problem')) {
