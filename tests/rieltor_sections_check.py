@@ -130,7 +130,7 @@ BROWSER_CHECKS = set(CHECKS) - {"S14"}
 DAY_FROM, DAY_TO = 8, 20
 
 AREAS = [("prodazha", "Продажа", "Справка о цене, проверка, фото, договоры"),
-         ("arenda", "Аренда", "Инвестподбор. Договор и проверка – скоро")]
+         ("arenda", "Аренда", "Договор, проверка, инвестподбор")]
 SALE = ["spravka-cena", "yurproverka", "foto-plan", "dkp", "predv-dkp"]
 RENT = ["arenda", "invest-podbor", "yurproverka-arenda"]
 STUB_ID = "yurproverka-arenda"
@@ -1637,8 +1637,8 @@ MUTANTS = [
            ".rl-areas::after{content:\"\";position:absolute;right:0;top:0;width:24px;height:24px}", "S1", {"S1"},
            "A 24x24 box over the top-right corner of «Аренда»: elementFromPoint at that corner returns the nav (S1). "
            "Clicks hit the centre, which stays free (S5, S7, S12 green); nothing else changes."),
-    Mutant("M03", "«скоро» removed from the area text", "rieltor/index.html", "Инвестподбор. Договор и проверка – скоро",
-           "Инвестподбор. Договор и проверка", "S2", {"S2"},
+    Mutant("M03", "«скоро» put back into the area text", "rieltor/index.html", "Договор, проверка, инвестподбор",
+           "Инвестподбор. Договор и проверка – скоро", "S2", {"S2"},
            "Only the description of «Аренда» changes: S2 compares it with the fixed string. The area keeps two lines "
            "of text, so its height stays >= 88 px (S10); S1/S5/S7/S12 find the link by its title «Аренда»."),
     Mutant("M04", "no «Аренда» heading", "rieltor/rieltor.js", "      out.appendChild(sectionHeading(s));\n",
