@@ -1570,6 +1570,13 @@ class Run:
 # assets/spasibo.js has exactly two allowed bodies: byte-equal to BASE_SHA, or the git blob of ea55966 - the fallback
 # bind code of a service order on «Спасибо» (DKP p. 1, 03.12). Any other change of this file is a fail.
 SPASIBO_EA55966_BLOB = "ced90dcb340e02d6a1a91bb3d26b96572a714078"
+# rieltor.js before `var frag;` has one allowed change against BASE_SHA: the demo map DEMO_KEY gives the two rent services
+# their demos (TZ-OKNO-DEMO-ARENDA-2026-12-03). The new map is put back to the BASE line before the byte compare.
+DEMO_KEY_BASE = (b"  var DEMO_KEY = { 'spravka-cena': 'spravka', 'yurproverka': 'yur', 'foto-plan': 'foto', 'dkp': 'dkp', "
+                 b"'predv-dkp': 'pdkp', 'invest-podbor': 'invest' };\n")
+DEMO_KEY_RENT = (b"  var DEMO_KEY = { 'spravka-cena': 'spravka', 'yurproverka': 'yur', 'foto-plan': 'foto', 'dkp': 'dkp', "
+                 b"'predv-dkp': 'pdkp',\n                   'yurproverka-arenda': 'yurar', 'arenda': 'arenda', "
+                 b"'invest-podbor': 'invest' };\n")
 
 
 def s14(src: dict[str, bytes], ref_file=base_file) -> list[str]:
@@ -1580,7 +1587,7 @@ def s14(src: dict[str, bytes], ref_file=base_file) -> list[str]:
     b_js, r_js = ref_file("rieltor/rieltor.js"), src.get("rieltor/rieltor.js", b"")
     if b_js.count(mark) != 1 or r_js.count(mark) != 1:
         bad.append(f"rieltor.js: the line `var frag;` occurs {r_js.count(mark)} times (BASE {b_js.count(mark)})")
-    elif r_js[:r_js.index(mark) + len(mark)] != b_js[:b_js.index(mark) + len(mark)]:
+    elif r_js[:r_js.index(mark) + len(mark)].replace(DEMO_KEY_RENT, DEMO_KEY_BASE, 1) != b_js[:b_js.index(mark) + len(mark)]:
         bad.append("rieltor.js before `var frag;` differs from BASE_SHA")
     for rel in ("uslugi.catalog.js", "spasibo/index.html"):
         if src.get(rel) != ref_file(rel):

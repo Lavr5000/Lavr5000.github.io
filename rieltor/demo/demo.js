@@ -25,12 +25,25 @@
       })();
     });
   }
-  function scroll(){ feed.scrollTop=feed.scrollHeight; }
+  function scroll(){ feed.scrollTop=feed.scrollHeight; requestAnimationFrame(function(){ feed.scrollTop=feed.scrollHeight; }); }
+  /* the chat follows its last line after the layout: a node is brought fully into the feed (its bottom on the feed's
+     bottom edge), the scroll is awaited until it stops, then corrected without animation if it is still off */
+  function frame(){ return new Promise(function(r){ requestAnimationFrame(function(){ requestAnimationFrame(r); }); }); }
+  function offBy(node){ var f=feed.getBoundingClientRect(), r=node.getBoundingClientRect(); return r.bottom-(f.bottom-6); }
+  async function settle(node,id){
+    await frame(); if(id!==run) throw new Stale();
+    feed.scrollTop=feed.scrollHeight;
+    var t0=performance.now(), last=-1;
+    while(performance.now()-t0<900){ await frame(); if(id!==run) throw new Stale(); if(feed.scrollTop===last) break; last=feed.scrollTop; }
+    var d=offBy(node);
+    if(d>0.5){ var b=feed.style.scrollBehavior; feed.style.scrollBehavior='auto'; feed.scrollTop+=Math.ceil(d); feed.style.scrollBehavior=b; }
+  }
+  if(typeof ResizeObserver==='function'){ new ResizeObserver(function(){ feed.style.scrollBehavior='auto'; feed.scrollTop=feed.scrollHeight; feed.style.scrollBehavior=''; }).observe(feed); }
   function el(tag,cls,txt){var e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e;}
   var clock=0;
   function now(){ var m=30+Math.min(29,Math.floor(clock/3)); clock++; return '12:'+m; }
   function add(node){ feed.appendChild(node); scroll(); node.querySelectorAll('img').forEach(function(i){i.addEventListener('load',scroll);}); return node; }
-  function bubble(side,text){ var m=el('div','msg '+side); m.appendChild(document.createTextNode(text)); m.appendChild(el('span','t',now())); return add(m); }
+  function bubble(side,text){ var m=el('div','msg pl '+side); m.appendChild(document.createTextNode(text)); m.appendChild(el('span','t',now())); return add(m); }
   function card(side){ var m=el('div','msg '+side); return m; }
   function stamp(m){ m.appendChild(el('span','t',now())); return add(m); }
   async function bot(text,id,think){
@@ -38,17 +51,30 @@
     await wait(think||900,id); t.remove(); return bubble('in',text);
   }
   async function botTyping(id,ms){ var t=add(el('div','msg in typing')); t.innerHTML='<i></i><i></i><i></i>'; await wait(ms||800,id); t.remove(); }
+  function fieldEnd(){ inp.scrollTop=inp.scrollHeight; }
+  function fieldReset(){ inp.textContent='Сообщение'; inp.classList.remove('typing-in','pasted'); inp.scrollTop=0; sendBtn.classList.remove('on'); }
   async function type(text,id){
-    inp.textContent=''; inp.classList.add('typing-in');
-    for(var i=1;i<=text.length;i++){ inp.textContent=text.slice(0,i); sendBtn.classList.toggle('on',true); await wait(text.length>60?14:28,id); }
-    await wait(250,id); inp.textContent='Сообщение'; inp.classList.remove('typing-in'); sendBtn.classList.remove('on');
+    inp.textContent=''; inp.classList.add('typing-in'); sendBtn.classList.add('on');
+    if(/\n/.test(text)){                     // a list is pasted from the clipboard at once, as one does in MAX
+      await wait(350,id); inp.classList.add('pasted'); inp.textContent=text; fieldEnd(); await wait(1300,id);
+    } else {
+      for(var i=1;i<=text.length;i++){ inp.textContent=text.slice(0,i); fieldEnd(); await wait(text.length>60?14:28,id); }
+      await wait(350,id);
+    }
+    fieldReset();
     return bubble('out',text);
   }
   function step(n){ document.querySelectorAll('#avd-steps .dstep').forEach(function(s){ var k=+s.dataset.s; s.classList.toggle('on',k===n); s.classList.toggle('done',k<n); }); }
+  /* the buttons of the bot's question: shown under it, the chat brings the question and every button into view, a pause
+     to read them, then a visible press (ripple, then the button lights up) and the answer goes out as the client's
+     bubble. pick<0: the buttons stay (the client answers with a file instead) */
   async function chips(list,pick,id){
     var c=add(el('div','chips')); var btns=list.map(function(t){var b=el('span','chip',t); c.appendChild(b); return b;});
-    await wait(1100,id);
-    var b=btns[pick]; b.classList.add('tap'); await wait(350,id); b.classList.add('sel'); await wait(300,id);
+    await settle(c,id);
+    await wait(1300,id);
+    if(pick<0){ c.classList.add('idle'); return c; }
+    await settle(c,id);
+    var b=btns[pick]; b.classList.add('tap'); await wait(450,id); b.classList.add('sel'); await wait(450,id);
     c.remove(); bubble('out',list[pick]);
   }
   function pulseClip(){ clip.classList.remove('pulse'); void clip.offsetWidth; clip.classList.add('pulse'); }
@@ -119,7 +145,7 @@
   async function opening(svc,id){
     step(1); await wait(400,id);
     await bot('Здравствуйте! Я помощник риэлтора. Что подготовить по объекту?',id,700);
-    var list=['Справка о цене','Юридическая проверка','Фото до/после и планировка','Договор купли-продажи','Предварительный договор','Инвестподбор под аренду'];
+    var list=['Справка о цене','Юридическая проверка','Фото до/после и планировка','Договор купли-продажи','Предварительный договор','Юридическая проверка перед арендой','Договор аренды','Инвестподбор под аренду'];
     await chips(list,list.indexOf(svc.menu),id);
     bubble('sys','Оплата получена ✓ · осталось ответить на несколько вопросов');
     await wait(500,id);
@@ -287,11 +313,10 @@
         var c2=chkList([['r','!','Справка о зарегистрированных лицах','кто прописан и сохранит право пользования после продажи']]); m.appendChild(c2);
         stamp(m); await reveal(c1,id,350); await reveal(c2,id,350);
         await wait(300,id);
-        await chips(['Не будет','Делать заключение'],1,id);
-        await bot('Без справки о зарегистрированных заключение будет с оговоркой. Пришлёте её?',id,700);
+        await chips(['Не будет: справка о прописке','Делать заключение'],-1,id);
         step(4);
         await sendFiles([['PDF','Справка_о_зарегистрированных.pdf','PDF · 210 КБ']],id);
-        await bot('Принято как: справка о зарегистрированных лицах. Основные документы есть. Можно делать заключение.',id,800);
+        await bot('Принято как:\n1. выписка ЕГРН (PDF)\n2. паспорт (фото)\n3. договор купли-продажи (PDF)\n4. справка о зарегистрированных (PDF)\n\nОсновные документы есть. Можно делать заключение.',id,800);
         await chips(['Делать заключение'],0,id);
         await progress(['Читаю каждый документ','Сверяю собственников, доли и даты','Ищу обременения и риски','Пишу заключение'],id);
         step(5);
@@ -390,6 +415,8 @@
         await sendFiles([['PDF','Выписка_ЕГРН.pdf','PDF · 395 КБ']],id);
         await bot('Стороны сделки: ФИО продавцов и покупателей полностью, доли; кто по доверенности (номер и дата).',id);
         await type('Продавец — Гаврилова Людмила Степановна. Покупатель — Дроздов Артём Игоревич.',id);
+        await bot('Банк и ипотека, если есть (или «без банка»).',id,700);
+        await type('без банка',id);
         step(3);
         await bot('Цена и расчёты по основному договору: задаток (сколько и когда), аккредитив / СБР / ячейка, ипотека покупателя, маткапитал.',id);
         await type('Цена 6 500 000 ₽. Задаток 100 000 ₽ внесли 15.10. Остаток аккредитивом.',id);
@@ -419,26 +446,111 @@
         legal('Это проект предварительного договора, не юридическая консультация. Итоговую проверку документов осуществляет юрист');
         await wait(1500,id);
       }},
+    yurar:{menu:'Юридическая проверка перед арендой',endTitle:'Проверка перед арендой готова',endText:'Можно ли сдавать квартиру, что мешает и что запросить у собственника — по цвету, с PDF.',
+      steps:['Выбираете услугу','Присылаете выписку ЕГРН','Присылаете основания и паспорт','Пишете, что проверить','Бот сверяет, кто сдаёт, с выпиской','Получаете риски по цвету'],
+      run:async function(id){
+        step(2);
+        await bot('Выписка ЕГРН на квартиру (PDF или фото). Пришлите файл: PDF или фото до 20 МБ.',id);
+        await sendFiles([['PDF','Выписка_ЕГРН.pdf','PDF · 402 КБ']],id);
+        await bot('Файл получен. Пришлите ещё или нажмите «Это все файлы».',id,700);
+        await chips(['Это все файлы'],0,id);
+        step(3);
+        await bot('Документы-основания права, доверенность на сдачу, согласие сособственника, разрешение органа опеки, договор аренды при поднайме, если есть. Если нет, напишите «нет». Пришлите файл: PDF или фото до 20 МБ.',id);
+        await sendFiles([['PDF','ДКП_2018.pdf','PDF · 1,4 МБ']],id);
+        await bot('Файл получен. Пришлите ещё или нажмите «Это все файлы».',id,700);
+        await chips(['Это все файлы'],0,id);
+        await bot('Паспорт того, кто сдаёт квартиру (первым), и паспорта собственников, если есть. Если нет, напишите «нет». Пришлите файл: PDF или фото до 20 МБ.',id);
+        await sendFiles([['JPG','паспорт_собственника.jpg','фото · 2,0 МБ']],id);
+        await bot('Файл получен. Пришлите ещё или нажмите «Это все файлы».',id,700);
+        await chips(['Это все файлы'],0,id);
+        await bot('Проект договора найма, если уже есть (PDF, Word или фото). Если нет, напишите «нет». Пришлите файл: PDF или фото до 20 МБ.',id);
+        await type('нет',id);
+        step(4);
+        await bot('Что именно проверить и что уже известно о квартире и о том, кто её сдаёт.',id);
+        await type('Сдаёт сам собственник. Квартира куплена в ипотеку. Можно ли сдавать и что запросить?',id);
+        await bot('Заказ принят. Проверяю документы.',id,700);
+        await progress(['Читаю каждый документ','Сверяю, кто сдаёт, с выпиской','Ищу аресты, запреты и залог','Пишу заключение'],id);
+        step(5);
+        await botTyping(id,700);
+        var r=card('in'); r.style.width='92%'; r.style.maxWidth='92%'; r.appendChild(el('div','hd2','Общий вывод: внимание'));
+        var c=chkList([
+          ['g','✓','Сдаёт собственник: ФИО в паспорте совпадает с выпиской'],
+          ['g','✓','Помещение жилое, арестов и запретов нет'],
+          ['g','✓','Выписка свежая — 12 дней'],
+          ['y','?','Квартира в залоге у банка (ипотека)','проверить в договоре с банком, нужно ли согласие на сдачу'],
+          ['y','?','Запросить справку о зарегистрированных лицах']]);
+        r.appendChild(c); stamp(r); await reveal(c,id,420);
+        await wait(500,id);
+        step(6);
+        await peek('Проверка перед арендой',['/rieltor/demo/img/yur-arenda-p1.webp','/rieltor/demo/img/yur-arenda-p2.webp'],id,'· PDF');
+        fileMsg('PDF','yurproverka.pdf','заключение перед сдачей · 520 КБ');
+        await wait(500,id);
+        legal('Первичная проверка перед арендой — не юридическая консультация. Итоговую проверку документов осуществляет юрист');
+        await wait(1500,id);
+      }},
+    arenda:{menu:'Договор аренды',endTitle:'Комплект для сдачи квартиры',endText:'Договор найма, акт с описью вещей, график платежей и акт возврата — в Word, по вашим ответам. Готовность — до 24 часов.',
+      steps:['Выбираете услугу','Присылаете выписку ЕГРН','Пишете, кто сдаёт и кто снимает','Пишете срок, плату и депозит','Перечисляете вещи в квартире','Получаете договор, акты и график'],
+      run:async function(id){
+        step(2);
+        await bot('Выписка ЕГРН на квартиру (электронная из Госуслуг/Росреестра или фото/скан всех страниц). Пришлите файл: PDF или фото до 20 МБ.',id);
+        await sendFiles([['PDF','Выписка_ЕГРН.pdf','PDF · 402 КБ']],id);
+        await bot('Файл получен. Пришлите ещё или нажмите «Это все файлы».',id,700);
+        await chips(['Это все файлы'],0,id);
+        step(3);
+        await bot('Кто сдаёт (собственник или представитель по доверенности) и кто снимает; кто будет проживать.',id);
+        await type('Сдаёт собственник Гаврилова Людмила Степановна. Снимает Дроздов Артём Игоревич, жить будет с супругой Дроздовой Анной Сергеевной.',id);
+        step(4);
+        await bot('Срок (с какого по какое), плата в месяц и до какого числа, депозит и на что он делится, что входит в плату, животные/курение, наличные или перевод.',id);
+        await type('С 01.01.2027 по 30.11.2027. 32 000 ₽ в месяц до 5 числа. Депозит 32 000 ₽ — на ущерб и долги по коммуналке. Коммуналка по счётчикам отдельно. Без животных, не курить. Переводом.',id);
+        step(5);
+        await bot('Сколько комнат и что остаётся в квартире — списком, по строке на вещь, можно с количеством.',id);
+        await type('2 комнаты\nХолодильник — 1\nСтиральная машина — 1\nДиван — 1\nШкаф-купе — 1\nКухонный гарнитур — 1',id);
+        await bot('Заказ принят. Собираю договор и акты.',id,700);
+        var m=el('div','msg in media'); m.style.width='96%'; m.style.maxWidth='96%';
+        var d=el('div','contract'); d.innerHTML='<h4>АКТ ПРИЁМА-ПЕРЕДАЧИ С ОПИСЬЮ</h4><p class="opis-sub">квартира передаётся нанимателю вместе с имуществом</p>';
+        var t=el('table','opis'); t.innerHTML='<thead><tr><th>№</th><th>Наименование</th><th>Кол-во</th></tr></thead><tbody></tbody>'; d.appendChild(t);
+        var z=el('p'); z.style.marginTop='8px'; z.innerHTML='Плата <span class="v blank" data-v="32 000 ₽ в месяц">______</span> · депозит <span class="v blank" data-v="32 000 ₽">______</span> · срок <span class="v blank" data-v="с 01.01.2027 по 30.11.2027">______</span>'; d.appendChild(z);
+        m.appendChild(d); stamp(m); await wait(400,id);
+        var tb=t.querySelector('tbody'); var items=['Холодильник','Стиральная машина','Диван','Шкаф-купе','Кухонный гарнитур'];
+        for(var i=0;i<items.length;i++){ var tr=el('tr','new'); tr.appendChild(el('td',null,String(i+1))); tr.appendChild(el('td',null,items[i])); tr.appendChild(el('td',null,'1')); tb.appendChild(tr); scroll(); await wait(500,id); }
+        var vs=d.querySelectorAll('.v'); for(var k=0;k<vs.length;k++){ vs[k].classList.remove('blank'); vs[k].textContent=vs[k].dataset.v; vs[k].classList.add('hit'); scroll(); await wait(600,id); vs[k].classList.remove('hit'); }
+        await wait(400,id);
+        step(6);
+        await bot('Готово! Комплект документов:',id,600);
+        await dfan(['/rieltor/demo/img/arenda-check.webp','/rieltor/demo/img/arenda-p1.webp','/rieltor/demo/img/arenda-akt.webp','/rieltor/demo/img/arenda-grafik.webp'],['Что проверить и заполнить','Договор найма','Акт приёма-передачи с описью','График платежей','Акт возврата'],id,'Комплект документов');
+        await wait(400,id);
+        await peek('Договор найма',['/rieltor/demo/img/arenda-p1.webp','/rieltor/demo/img/arenda-akt.webp','/rieltor/demo/img/arenda-grafik.webp'],id,'· Word');
+        fileMsg('ZIP','arenda.zip','5 документов Word · 104 КБ');
+        await wait(500,id);
+        legal('Это проект договора, не юридическая консультация. Стороны проверяют его перед подписанием');
+        await wait(1500,id);
+      }},
     invest:{menu:'Инвестподбор под аренду',endTitle:'Сравнение готово',endText:'Какая квартира даст больше «на руки» от сдачи — в трёх сценариях, с аналогами и Excel.',
-      steps:['Выбираете услугу','Пишете город','Присылаете 1–7 квартир списком','Отвечаете на 4 вопроса','Бот собирает ставки аренды рядом','Получаете сравнение и Excel'],
+      steps:['Выбираете услугу','Пишете город','Присылаете 1–7 квартир списком','Отвечаете на 4 вопроса кнопками','Бот собирает ставки аренды рядом','Получаете сравнение и Excel'],
       run:async function(id){
         step(2);
         await bot('В каком городе квартиры?',id,700);
         await type('Самара',id);
         step(3);
-        await bot('Квартиры — каждая с новой строки: адрес; цена; площадь; комнаты. Можно добавить год дома и ссылку. От 1 до 7 квартир.',id);
-        await type('Мехзаводская, 15; 6 390 000; 34; 1 · Аминева, 7; 6 200 000; 36; 1 · Димитрова, 29; 5 800 000; 33; 1 · Стара Загора, 31; 6 100 000; 35; 1',id);
+        await bot('Квартиры — каждая с новой строки: адрес; цена; площадь; комнаты; год дома (если знаете); площадь по документам (если отличается); ссылка (если есть). От 1 до 7 квартир.',id);
+        await type('Мехзаводская, 15; 6 390 000; 34; 1\nАминева, 7; 6 200 000; 36; 1\nДимитрова, 29; 5 800 000; 33; 1\nСтара Загора, 31; 6 100 000; 35; 1',id);
+        await bot('Принято квартир: 4. Можно прислать ещё (всего до 7) или нажать «Готово».',id,700);
+        await chips(['Готово'],0,id);
         step(4);
-        await bot('Сколько лет планируете владеть?',id,700);
+        await bot('Срок владения',id,700);
         await chips(['3 года','5 лет','7 лет','другое'],0,id);
-        await bot('Когда начнёте сдавать?',id,600);
+        await bot('Когда сдавать',id,600);
         await chips(['сразу','спустя 6 месяцев','спустя 12 месяцев','не знаю'],0,id);
-        await bot('Что с квартирой в конце срока?',id,600);
+        await bot('Что в конце срока',id,600);
         await chips(['продаём','будем жить','оставим','не знаю'],0,id);
-        await bot('Как будете платить налог со сдачи?',id,600);
+        await bot('Налог со сдачи',id,600);
         await chips(['самозанятый (НПД 4 %)','НДФЛ 13 %','ИП 6 %','не знаю'],0,id);
-        await bot('Бюджет, расходы и свои ориентиры аренды можно пропустить.',id,600);
-        await chips(['Пропустить'],0,id);
+        await bot('Бюджет покупки, ₽ (можно пропустить) Если нет, напишите «нет».',id,600);
+        await type('нет',id);
+        await bot('Расходы, которые вы планируете (можно пропустить) Если нет, напишите «нет».',id,600);
+        await type('нет',id);
+        await bot('Свои ориентиры аренды (можно пропустить) Если нет, напишите «нет».',id,600);
+        await type('нет',id);
         await progress(['Ищу объявления о сдаче рядом с каждой квартирой','Беру Циан, Яндекс Недвижимость, Авито и ДомКлик','Отбираю похожие квартиры по площади и комнатам','Считаю три сценария на 3 года'],id);
         step(5);
         var st=card('in'); var sl=el('div','stat'); var n1=el('b',null,'0'); var n2=el('b',null,'0');
