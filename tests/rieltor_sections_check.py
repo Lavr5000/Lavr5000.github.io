@@ -3,7 +3,7 @@
 
     python tests/rieltor_sections_check.py --static        # S14 only: byte compare with BASE_SHA, no browser (allowed at night)
     python tests/rieltor_sections_check.py                 # the release (working tree): S1-S14, Chromium + WebKit
-    python tests/rieltor_sections_check.py --base          # the red run: BASE_SHA served as the release
+    python tests/rieltor_sections_check.py --base          # the red run: RED_BASE_SHA (the page before the sections) served as the release
     python tests/rieltor_sections_check.py --mutants       # the release (Chromium) once, then every mutant (Chromium)
     python tests/rieltor_sections_check.py --debug --mutant M04   # one mutant (NOT acceptance)
     options: --repeat N (S5 and S6 N times in a row, printed in the last line), --mutants-webkit (mutants with WebKit);
@@ -15,16 +15,22 @@ Exit codes: 0 - acceptance: every S1-S14 ran on the committed tree and passed; 1
 mutant, NIGHT_*, no WebKit, the network control failed, a served file differs from HEAD^{tree} without --debug, a full
 run that did not execute every check, a working API address left in a served file, a mutant replacement not found
 exactly once, a mutant red/green set differs from the recorded one, a stray page error in a mutant run, the red run on
-BASE_SHA without the expected red set); 3 - a --debug run passed (not acceptance). Code 2 proves neither success nor red.
+RED_BASE_SHA without the expected red set); 3 - a --debug run passed (not acceptance). Code 2 proves neither success nor red.
+
+Two commits. BASE_SHA (1fd75af) is the page with the sections as deployed (live since 2026-12-02 21:16): the reference of
+the order call (S8, S13) and of the byte compare (S14). RED_BASE_SHA (9002fc1) is the page before the sections: the red
+run --base serves it as the release (S1-S5 red, S14 green: the served set is its own reference), and it gives the «old»
+HTML, JS and CSS of the S12 mixes (a visitor's cache of the page before 2026-12-02).
 
 Protection (TZ «Защита теста S»):
   * without RIELTOR_SECTIONS_DAY=1, with any NIGHT_* variable or outside 08:00-20:00 local time: code 2 before Playwright
     is imported; --static (S14) works at any time;
   * the test serves every file itself (a local threaded server, files kept in memory): BASE_SHA is read with
-    `git show 9002fc1:<path>` (a worktree file is reused only when its git blob hash equals the BASE blob), the release is
-    the working tree. In every served text `https://api.ai-vibes.ru` is replaced by the trap server; every body of every
-    set (BASE, release, the S7/S9/S11/S13 variants, the 8 S12 mixes, every mutant) is built and checked before a browser
-    starts: a remaining `api.ai-vibes.ru` is code 2. The page CSP (meta) therefore names the trap address too;
+    `git show 1fd75af:<path>`, RED_BASE_SHA with `git show 9002fc1:<path>` (a worktree file is reused only when its git
+    blob hash equals the blob of that commit), the release is the working tree. In every served text
+    `https://api.ai-vibes.ru` is replaced by the trap server; every body of every set (BASE, RED_BASE, release, the
+    S7/S9/S11/S13 variants, the 8 S12 mixes, every mutant) is built and checked before a browser starts: a remaining
+    `api.ai-vibes.ru` is code 2. The page CSP (meta) therefore names the trap address too;
   * the trap listens on a free port outside the Fetch Standard bad-port list, logs every request (preflight included)
     and answers 503;
   * the browsers start with the proxy 127.0.0.1:9 (closed); the own server and the trap listen on 127.0.0.2, the canary
@@ -42,19 +48,20 @@ Checks (ids printed as `  ok   S<n>` / `  FAIL S<n>: <reason>`):
   S1  at scrollY=0 both areas are fully visible under the header at 360x640, 375x553, 390x664, 390x800, 1440x900:
       elementFromPoint at the centre and 3 px inside the four corners hits the link or its child; «Продажа» first.
       Chromium and WebKit.
-  S2  the area texts equal the fixed strings; «скоро» matches the catalog (arenda, yurproverka-arenda closed;
-      invest-podbor and the sale services open).
-  S3  the catalog sha256 is 6a473aec7e1a... (another hash: fail until the references are updated); the grid sequence
+  S2  the area texts equal the fixed strings; «скоро» matches the catalog: while the «Аренда» text says «скоро», the
+      catalog must close arenda and yurproverka-arenda; invest-podbor and the sale services are open.
+  S3  the catalog sha256 is 3c84ebf28499... (another hash: fail until the references are updated); the grid sequence
       equals the recorded one; section headings h2, card titles h3; ids unique; no unknown service; data-build=ok;
       every card exactly once; the headings carry the ids prodazha/arenda with tabindex=-1, the static anchors are gone.
-  S4  «Аренда» holds exactly arenda, invest-podbor and the stub (in this order), the stub title is right; a «скоро» card
-      has no link, no button and no «₽» (the stub also no term).
+  S4  «Аренда» holds exactly yurproverka-arenda, arenda and invest-podbor (in this order; the «скоро» stub ends the
+      section only in a catalog without yurproverka-arenda, see S9), the stub title is right; a «скоро» card has no
+      link, no button and no «₽» (the stub also no term).
   S5  click and Enter at 1440 and 390, Chromium and WebKit: the right address, the heading under the header and inside
       the viewport, the next Tab lands inside the section; «Продажа» then «Аренда», back and forward restore address
       and place.
   S6  direct open of #prodazha, #arenda, #uslugi (Chromium and WebKit) shows the place; with fonts and scene frames
       delayed by 1 s the section is visible after load; a reload after a manual scroll stays where it was (WebKit: or the
-      browser's own fragment place, as on BASE_SHA, and never a page scroll call); leaving to a
+      browser's own fragment place, as on RED_BASE_SHA, and never a page scroll call); leaving to a
       local page and back restores the place: Chromium without bfcache (pageshow.persisted === false) and with bfcache
       (`--disable-back-forward-cache` removed via ignore_default_args, persisted === true); WebKit: when the first
       return gives persisted === true (bfcache available) a second return with the cache switched off for the page
@@ -66,20 +73,23 @@ Checks (ids printed as `  ok   S<n>` / `  FAIL S<n>: <reason>`):
       form with `fetch` replaced in the page gives one call whose address, method, headers and body equal BASE_SHA
       (except the random UUID), the id in the body is the card id, the card price is the catalog price; the same with a
       promo code.
-  S9  fixed catalogs: shuffled order, yurproverka-arenda open and closed (one card, no stub), open subscription and
-      bundle, an unknown service (in «Другие услуги»), an empty section (no heading).
+  S9  fixed catalogs: shuffled order, yurproverka-arenda open and closed (one card, no stub) and removed from the
+      catalog (the «скоро» stub ends «Аренда»: bare, no link, button or price), open subscription and bundle, an unknown
+      service (in «Другие услуги»), an empty section (no heading).
   S10 320/360/390/767/768/900/901/1440: no horizontal overflow, no page error, no CSP violation, no foreign request;
       one column up to 767, two above; areas >= 88 px high; section headings span the grid.
-  S11 for every closed id and the stub id: ?service=, ?start=usl-, #usl-, #<id> open no form and add no link, button
-      or price to the closed card.
-  S12 all 8 mixes of old/new HTML, JS and CSS: the cards are there, the form opens, no errors; area links (if any)
-      lead to the section or to the start of the list (place only).
+  S11 for every closed id (and the stub id while the catalog does not open yurproverka-arenda): ?service=, ?start=usl-,
+      #usl-, #<id> open no form and add no link, button or price to the closed card.
+  S12 all 8 mixes of old/new HTML, JS and CSS (old = RED_BASE_SHA, new = the release): the cards are there, the form
+      opens, no errors; area links (if any) lead to the section or to the start of the list (place only).
   S13 faults inserted into the served rieltor.js: in the plan and in a heading - flat, all cards, S8 equal to BASE; in
       the id transfer and in the scroll - the cards and S8; in build() - fallback; the console carries the reason code.
-  S14 rieltor.js up to the line `var frag;`, uslugi.catalog.js, the USLUGI block, assets/spasibo.js and
-      spasibo/index.html are byte-equal to BASE_SHA (no browser).
-Every report prints the tree hash of the release (HEAD^{tree} and the sha256 of the served working set) and the sha256
-of this test file. Last line: RIELTOR-SECTIONS status=ok|fail|debug-pass|debug-fail ... scope repeat ... failed=<ids>.
+  S14 rieltor.js up to the line `var frag;`, uslugi.catalog.js, the USLUGI block and spasibo/index.html are byte-equal
+      to BASE_SHA; assets/spasibo.js has exactly one of two bodies - byte-equal to BASE_SHA, or the git blob of ea55966
+      (the fallback bind code of a service order, DKP p. 1, 03.12); any other change is a fail (no browser).
+Every report prints the tree hash of the release (HEAD^{tree} and the sha256 of the served working set), both base
+commits and the sha256 of this test file. Last line: RIELTOR-SECTIONS status=ok|fail|debug-pass|debug-fail ... scope
+repeat ... failed=<ids>.
 """
 from __future__ import annotations
 
@@ -100,13 +110,20 @@ from urllib.parse import unquote, urlsplit
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-BASE_SHA = "9002fc199c36a7c2dcaf34b3c522278c979d0c69"
-BASE_REF = "9002fc1"
+# BASE_SHA: the page with the sections as deployed (live since 2026-12-02 21:16) - the reference of the order call (S8,
+# S13) and of the byte compare (S14). RED_BASE_SHA: the page before the sections - served as the release by the red run
+# --base (S1-S5 red, S14 green) and the «old» HTML, JS and CSS of the S12 mixes.
+BASE_SHA = "1fd75af22664f505712154acf0d2f6fc0d096d8e"
+BASE_REF = "1fd75af"
+RED_BASE_SHA = "9002fc199c36a7c2dcaf34b3c522278c979d0c69"
+RED_BASE_REF = "9002fc1"
 API = "https://api.ai-vibes.ru"
 API_HOST = "api.ai-vibes.ru"
 PAGE = "/rieltor/"
 BOT = "https://max.ru/id644404692540_3_bot?start="
-CATALOG_SHA = "6a473aec7e1ad0b9203d35c91b32b3107a538ad48adbf4c9e55e128a9e050f73"
+# the `sha256` field of the catalog JSON (the same value as data-uslugi-sha256 of the static list; not the hash of the
+# file): uslugi.catalog.js of 1fd75af; ea55966 did not change the catalog
+CATALOG_SHA = "3c84ebf28499b4248f2b46f3e730f201ce2b95f5fc757042b8a5e95d0315e70e"
 NB = " "
 CHECKS = [f"S{i}" for i in range(1, 15)]
 BROWSER_CHECKS = set(CHECKS) - {"S14"}
@@ -119,13 +136,16 @@ RENT = ["arenda", "invest-podbor", "yurproverka-arenda"]
 STUB_ID = "yurproverka-arenda"
 STUB_TITLE = "Юридическая проверка перед арендой"
 SECTION_KEYS = ["prodazha", "arenda", "drugie"]
-# the reference of S3 for the catalog with sha256 CATALOG_SHA (written before the page code; update only together with
-# a checked catalog update): (child kind, key) of the direct children of #uslugi-tiles
+# The reference of S3 for the catalog with the sha256 CATALOG_SHA: (child kind, key) of the direct children of
+# #uslugi-tiles on the deployed page 1fd75af, written as literal rows (not computed from the catalog being checked).
+# «Аренда» keeps the order of the catalog: yurproverka-arenda (the 3rd service), arenda, invest-podbor; the stub is
+# not built while the catalog has the service (it is checked in S9). Update only together with a checked catalog update.
 S3_GRID = [("h", "prodazha"), ("card", "spravka-cena"), ("card", "yurproverka"), ("card", "foto-plan"), ("card", "dkp"),
-           ("card", "predv-dkp"), ("h", "arenda"), ("card", "arenda"), ("card", "invest-podbor"), ("stub", None),
-           ("h", "drugie"), ("card", "paket-5"), ("card", "kontent-socseti"), ("card", "razmeshchenie"),
-           ("card", "podbor-banka"), ("card", "setup-rieltor")]
+           ("card", "predv-dkp"), ("h", "arenda"), ("card", "yurproverka-arenda"), ("card", "arenda"),
+           ("card", "invest-podbor"), ("h", "drugie"), ("card", "paket-5"), ("card", "kontent-socseti"),
+           ("card", "razmeshchenie"), ("card", "podbor-banka"), ("card", "setup-rieltor")]
 S3_IDS = [k for t, k in S3_GRID if t == "card"]
+S9_VARIANTS = ["s9-shuffled", "s9-yra-on", "s9-yra-off", "s9-yra-out", "s9-open-sub-bundle", "s9-unknown", "s9-empty-section"]
 S1_VIEWPORTS = [(360, 640), (375, 553), (390, 664), (390, 800), (1440, 900)]
 S10_WIDTHS = [320, 360, 390, 767, 768, 900, 901, 1440]
 PLACE_SLACK = 40      # a heading «at its place»: its top between the header bottom and header bottom + 40 px (scroll-padding 80)
@@ -181,8 +201,12 @@ def git(*args: str) -> bytes:
     return r.stdout
 
 
-def base_file(rel: str) -> bytes:
-    return git("show", f"{BASE_REF}:{rel}")
+def base_file(rel: str, ref: str = BASE_REF) -> bytes:
+    return git("show", f"{ref}:{rel}")
+
+
+def red_base_file(rel: str) -> bytes:
+    return base_file(rel, RED_BASE_REF)
 
 
 def blob_sha(data: bytes) -> str:
@@ -200,21 +224,31 @@ def load_release() -> dict[str, bytes]:
     return out
 
 
-def load_base() -> dict[str, bytes]:
-    if git("rev-parse", BASE_REF).decode().strip() != BASE_SHA:
-        raise EnvError(f"{BASE_REF} is not {BASE_SHA}")
+def load_committed(ref: str, sha: str) -> dict[str, bytes]:
+    """The served file set of a commit (BASE_SHA or RED_BASE_SHA); a worktree file is reused only when its git blob hash
+    equals the blob of that commit."""
+    if git("rev-parse", ref).decode().strip() != sha:
+        raise EnvError(f"{ref} is not {sha}")
     out = {}
-    for line in git("ls-tree", "-r", "-z", BASE_REF).decode("utf-8").split("\0"):
+    for line in git("ls-tree", "-r", "-z", ref).decode("utf-8").split("\0"):
         if not line:
             continue
         meta, rel = line.split("\t", 1)
-        mode, typ, sha = meta.split()
+        mode, typ, blob = meta.split()
         if typ != "blob" or SERVE_EXCLUDE.search(rel):
             continue
         p = ROOT / rel
         data = p.read_bytes() if p.is_file() else None
-        out[rel] = data if data is not None and blob_sha(data) == sha else base_file(rel)
+        out[rel] = data if data is not None and blob_sha(data) == blob else base_file(rel, ref)
     return out
+
+
+def load_base() -> dict[str, bytes]:
+    return load_committed(BASE_REF, BASE_SHA)
+
+
+def load_red_base() -> dict[str, bytes]:
+    return load_committed(RED_BASE_REF, RED_BASE_SHA)
 
 
 def ext(rel: str) -> str:
@@ -313,7 +347,10 @@ def closed_ids(cat: dict) -> list[str]:
     out += [b["id"] for b in cat["backlog"]]
     if not sub_open(cat):
         out.append(cat["subscription"]["id"])
-    return out + [STUB_ID]
+    # the stub id is a closed id only while the catalog does not open the service (a closed service is in the list already)
+    if not any(s["id"] == STUB_ID and s["enabled"] for s in cat["services"]):
+        out.append(STUB_ID)
+    return out
 
 
 # ================================================================================================ servers
@@ -572,7 +609,8 @@ S13_FAULTS = {
 }
 
 
-def build_variants(t: Target, base: Target) -> None:
+def build_variants(t: Target, old: Target) -> None:
+    """The variants of a served release; `old` is the page before the sections (RED_BASE_SHA): the «old» files of S12."""
     sv = t.sv
     cat = t.cat
 
@@ -591,13 +629,23 @@ def build_variants(t: Target, base: Target) -> None:
     c["services"].reverse()
     c["backlog"].reverse()
     t.variants["s9-shuffled"] = cat_variant(c)
-    tmpl = next(s for s in cat["services"] if s["id"] == "invest-podbor")
+    # yurproverka-arenda open and closed (one card, no stub): the flag of the service itself while the catalog has it
+    # (since 6b3e328), otherwise a copy of invest-podbor under this id
+    has_yra = any(s["id"] == STUB_ID for s in cat["services"])
     for on in (True, False):
         c = json.loads(json.dumps(cat))
-        y = json.loads(json.dumps(tmpl))
-        y.update(id=STUB_ID, title=STUB_TITLE, enabled=on, skill=STUB_ID)
-        c["services"].append(y)
+        y = next((s for s in c["services"] if s["id"] == STUB_ID), None)
+        if y is None:
+            y = json.loads(json.dumps(next(s for s in cat["services"] if s["id"] == "invest-podbor")))
+            y.update(id=STUB_ID, title=STUB_TITLE, skill=STUB_ID)
+            c["services"].append(y)
+        y["enabled"] = on
         t.variants["s9-yra-on" if on else "s9-yra-off"] = cat_variant(c)
+    # without the service in the catalog (while the release catalog has it) the «скоро» stub ends «Аренда»
+    if has_yra:
+        c = json.loads(json.dumps(cat))
+        c["services"] = [s for s in c["services"] if s["id"] != STUB_ID]
+        t.variants["s9-yra-out"] = cat_variant(c)
     c = json.loads(json.dumps(cat))
     c["subscription"]["enabled"] = True
     for b in c.get("bundles", []):
@@ -618,7 +666,7 @@ def build_variants(t: Target, base: Target) -> None:
             for s in ("old", "new"):
                 pick = {"html": h, "js": j, "css": s}
                 t.variants[f"s12-html_{h}-js_{j}-css_{s}"] = {
-                    rel: (base.served if pick[k] == "old" else t.served)[rel] for k, rel in files.items()}
+                    rel: (old.served if pick[k] == "old" else t.served)[rel] for k, rel in files.items()}
     # S13: faults in the served rieltor.js
     js = t.src["rieltor/rieltor.js"].decode("utf-8")
     for name, (find, ins, *_rest) in S13_FAULTS.items():
@@ -912,7 +960,8 @@ class Run:
                     break
                 sec.append(k)
             got = [(k["kind"], k["id"]) for k in sec]
-            if got != [("card", "arenda"), ("card", "invest-podbor"), ("stub", None)]:
+            # the order of the catalog: yurproverka-arenda is its 3rd service; no stub while the catalog has it (S9)
+            if got != [("card", "yurproverka-arenda"), ("card", "arenda"), ("card", "invest-podbor")]:
                 self.fail("S4", f"«Аренда» holds {got}")
             stubs = [k for k in sec if k["kind"] == "stub"]
             if stubs:
@@ -1077,14 +1126,14 @@ class Run:
             n = v.pg.evaluate("window.__avSiv")
             if n:
                 self.fail("S6", f"{where}: the page called scrollIntoView {n} time(s) on reload")
-            # WebKit itself scrolls to the URL fragment on reload (measured 2026-12-02 on BASE_SHA with #uslugi:
+            # WebKit itself scrolls to the URL fragment on reload (measured 2026-12-02 on RED_BASE_SHA with #uslugi:
             # y=1739 -> 2239, the page code never ran a scroll there; debug-runs/*-base-debug-S6.txt). That is the
             # browser, not the page: in WebKit the page is held to «no scrollIntoView on reload» (the counter above,
             # this is what catches M10) and to «the position is either kept or the browser's own fragment place».
             # Chromium keeps the strict «position kept» rule.
             if bname == "webkit" and not n and abs(y1 - y0) > Y_SLACK and abs(y1 - y_frag) <= Y_SLACK:
                 self.notes.append(f"S6.webkit_reload=native_fragment_scroll #{key} (y {y0}->{y1}, the fragment place "
-                                  f"{y_frag}; same as BASE_SHA #uslugi; no page scroll call)")
+                                  f"{y_frag}; same as RED_BASE_SHA #uslugi; no page scroll call)")
             elif abs(y1 - y0) > Y_SLACK:
                 nt = v.pg.evaluate("""() => { const e = performance.getEntriesByType('navigation')[0];
                     return {nav2: e ? e.type : null, nav1: performance.navigation ? performance.navigation.type : null}; }""")
@@ -1259,8 +1308,9 @@ class Run:
 
     # ---------------------------------------------------------------- S9
     def s9(self, br):
-        for name in ("s9-shuffled", "s9-yra-on", "s9-yra-off", "s9-open-sub-bundle", "s9-unknown", "s9-empty-section"):
-            self.safe("S9", name, self._s9_one, br, name)
+        for name in S9_VARIANTS:
+            if name in self.t.variants:        # s9-yra-out: only while the catalog has yurproverka-arenda
+                self.safe("S9", name, self._s9_one, br, name)
 
     def _s9_one(self, br, name):
         files = self.t.files(name)
@@ -1287,6 +1337,15 @@ class Run:
         n_stub = sum(1 for k in g["kids"] if k["kind"] == "stub")
         if n_stub != (0 if has_yra else 1):
             self.fail("S9", f"{name}: {n_stub} stub(s) with yurproverka-arenda {'in' if has_yra else 'not in'} the catalog")
+        for k in g["kids"]:
+            # the stub of the catalogs without the service: its title, the label «скоро» and nothing else (the page
+            # of CATALOG_SHA has the service and no stub, so this is where the stub is held to its rules)
+            if k["kind"] == "stub" and not (
+                    k["title"] == STUB_TITLE and k["soon"] == "скоро" and not k["id"] and not k["links"]
+                    and not k["buttons"] and not k["price"] and "₽" not in (k["text"] or "")
+                    and re.sub(r"\s+", " ", k["text"]).strip() in (f"скоро {STUB_TITLE}", f"{STUB_TITLE} скоро")):
+                self.fail("S9", f"{name}: the stub is not a bare «скоро» card: title={k['title']!r} label={k['soon']!r} "
+                                f"id={k['id']!r} links={k['links']} buttons={k['buttons']} price={k['price']!r}")
         if name == "s9-open-sub-bundle":
             first = g["kids"][0] if g["kids"] else {}
             if not (first.get("kind") == "card" and first.get("dkind") == "subscription"):
@@ -1508,19 +1567,29 @@ class Run:
 
 
 # ================================================================================================ S14 (static)
-def s14(src: dict[str, bytes]) -> list[str]:
+# assets/spasibo.js has exactly two allowed bodies: byte-equal to BASE_SHA, or the git blob of ea55966 - the fallback
+# bind code of a service order on «Спасибо» (DKP p. 1, 03.12). Any other change of this file is a fail.
+SPASIBO_EA55966_BLOB = "ced90dcb340e02d6a1a91bb3d26b96572a714078"
+
+
+def s14(src: dict[str, bytes], ref_file=base_file) -> list[str]:
+    """`ref_file` gives the reference body of a path: BASE_SHA (default), or RED_BASE_SHA in the red run, where the
+    served set is that commit itself."""
     bad = []
     mark = b"  var frag;\n"
-    b_js, r_js = base_file("rieltor/rieltor.js"), src.get("rieltor/rieltor.js", b"")
+    b_js, r_js = ref_file("rieltor/rieltor.js"), src.get("rieltor/rieltor.js", b"")
     if b_js.count(mark) != 1 or r_js.count(mark) != 1:
         bad.append(f"rieltor.js: the line `var frag;` occurs {r_js.count(mark)} times (BASE {b_js.count(mark)})")
     elif r_js[:r_js.index(mark) + len(mark)] != b_js[:b_js.index(mark) + len(mark)]:
         bad.append("rieltor.js before `var frag;` differs from BASE_SHA")
-    for rel in ("uslugi.catalog.js", "assets/spasibo.js", "spasibo/index.html"):
-        if src.get(rel) != base_file(rel):
+    for rel in ("uslugi.catalog.js", "spasibo/index.html"):
+        if src.get(rel) != ref_file(rel):
             bad.append(f"{rel} differs from BASE_SHA")
+    s_js = src.get("assets/spasibo.js", b"")
+    if s_js != ref_file("assets/spasibo.js") and blob_sha(s_js) != SPASIBO_EA55966_BLOB:
+        bad.append("assets/spasibo.js is neither the BASE_SHA body nor the blob of ea55966 (DKP p. 1, 03.12)")
     mb, me = b"<!-- USLUGI:BEGIN -->", b"<!-- USLUGI:END -->"
-    bh, rh = base_file("rieltor/index.html"), src.get("rieltor/index.html", b"")
+    bh, rh = ref_file("rieltor/index.html"), src.get("rieltor/index.html", b"")
     if rh.count(mb) != 1 or rh.count(me) != 1:
         bad.append("rieltor/index.html: the USLUGI markers are missing")
     elif rh[rh.index(mb):rh.index(me) + len(me)] != bh[bh.index(mb):bh.index(me) + len(me)]:
@@ -1593,25 +1662,26 @@ MUTANTS = [
            "sections() itself now counts the tiles and turns a loss inside the regrouping into «flat», so the mutant "
            "drops foto-plan after the insertion, in the ok mode, where no page check sees it: S3 (sequence, count), S8 "
            "(its order form cannot be found), S9 (every fixed catalog but the empty-section one has foto-plan), S12 (the "
-           "4 mixes with the new JS have 11 cards), S13 (faults «ids» and «scroll» keep the ok mode and lose the card; "
+           "4 mixes with the new JS have 12 cards of 13), S13 (faults «ids» and «scroll» keep the ok mode and lose the card; "
            "in the flat faults the line runs but removes nothing, mode is not ok). "
            "S5 Tab lands on spravka-cena, S4/S11 do not involve foto-plan, S10 measures the remaining cards: green."),
+    # M07a-M07c: since 6b3e328 the catalog of the page has yurproverka-arenda, so the release page builds no stub. The
+    # stub is built by one served set only, the S9 catalog without the service (s9-yra-out), which holds it to its rules.
     Mutant("M07a", "a price on the stub", "rieltor/rieltor.js", "    t.appendChild(el('h3', 'rl-title', STUB_TITLE));\n",
            "    t.appendChild(el('h3', 'rl-title', STUB_TITLE));\n    t.appendChild(el('span', 'rl-price', '100 ₽'));\n",
-           "S4", {"S4", "S11"},
-           "The stub shows «100 ₽»: S4 (a «скоро» card with ₽, the stub text) and S11 (the stub id is a closed id). "
-           "The sequence of the grid does not change (S3, S9)."),
+           "S4", {"S9"},
+           "The stub shows «100 ₽»: S9 (s9-yra-out: the stub must be a bare «скоро» card, without a price). The page of "
+           "CATALOG_SHA has the service and no stub, so S3, S4 and S11 do not see it: green."),
     Mutant("M07b", "a link on the stub", "rieltor/rieltor.js", "    t.appendChild(el('h3', 'rl-title', STUB_TITLE));\n",
            "    t.appendChild(el('h3', 'rl-title', STUB_TITLE));\n    var ma = el('a', null, 'Заказать'); ma.href = '/rieltor/#arenda'; t.appendChild(ma);\n",
-           "S4", {"S4", "S11"},
-           "The stub gets a link: S4 counts the links of every «скоро» card (and the stub text grows), S11 the links of "
-           "the card with the stub id. It is the last card of «Аренда», after the demo button of invest-podbor, so the "
-           "S5 Tab still lands on invest-podbor; the grid sequence is the same (S3, S9)."),
+           "S4", {"S9"},
+           "The stub gets a link: S9 (s9-yra-out counts the links of the stub, it is the last tile of «Аренда» there). "
+           "The page of CATALOG_SHA has the service and no stub, so S3, S4, S5 and S11 do not see it: green."),
     Mutant("M07c", "a button on the stub", "rieltor/rieltor.js", "    t.appendChild(el('h3', 'rl-title', STUB_TITLE));\n",
            "    t.appendChild(el('h3', 'rl-title', STUB_TITLE));\n    var mb = el('button', 'rl-btn', 'Заказать'); mb.type = 'button'; t.appendChild(mb);\n",
-           "S4", {"S4", "S11"},
-           "The stub gets a button: S4 counts the buttons of every «скоро» card (and the stub text grows), S11 the "
-           "buttons of the card with the stub id. Same reasons as M07b for S3, S5, S9."),
+           "S4", {"S9"},
+           "The stub gets a button: S9 (s9-yra-out counts the buttons of the stub). The page of CATALOG_SHA has the "
+           "service and no stub, so S3, S4, S5 and S11 do not see it: green."),
     Mutant("M08", "a link to the wrong section", "rieltor/index.html", '<a class="rl-area" href="#arenda">',
            '<a class="rl-area" href="#prodazha">', "S5", {"S5"},
            "«Аренда» leads to #prodazha: S5 checks the address and the section of the link named «Аренда». S1/S2/S10 "
@@ -1648,8 +1718,11 @@ MUTANTS = [
            "The order of dkp goes out with service=predv-dkp in the ok and flat modes: S8, and S8 inside S13 (plan, "
            "heading, ids, scroll faults all pass this line). Without a submit nothing changes."),
     Mutant("M15", "the stub with the service in the catalog", "rieltor/rieltor.js",
-           "      if (node.getAttribute('data-uslugi-id') === STUB_ID) p.stub = false;\n", "", "S9", {"S9"},
-           "The stub stays even when yurproverka-arenda is in the catalog: only the S9 catalogs have it."),
+           "      if (node.getAttribute('data-uslugi-id') === STUB_ID) p.stub = false;\n", "", "S3", {"S3", "S4", "S9"},
+           "The stub stays even when yurproverka-arenda is in the catalog. Since 6b3e328 the catalog of the page has the "
+           "service, so the stub now ends «Аренда» on the release (S3: the sequence; S4: a fourth tile in the section) "
+           "and in every S9 catalog but s9-yra-out, where it belongs (S9). The stub has no data-uslugi-id and adds no "
+           "card: S8, S12, S13 are green; S11 has the stub id among its closed ids only while the service is not open."),
     Mutant("M16", "an area wider than the screen", "rieltor/rieltor.css", ".rl-anchor{height:0}",
            ".rl-anchor{height:0}\n@media (max-width:340px){.rl-areas{width:400px}}", "S10", {"S10"},
            "At 320 px the nav is 400 px wide: horizontal overflow and an area outside the screen (S10). S1 starts at "
@@ -1700,7 +1773,7 @@ def header(mode: str, src: dict[str, bytes]):
     tree = git("rev-parse", "HEAD^{tree}").decode().strip()
     dirty = [ln[3:] for ln in git("status", "--porcelain").decode("utf-8").splitlines() if ln.strip()]
     say(f"RIELTOR-SECTIONS mode={mode} head={head} tree={tree} worktree_set_sha256={set_hash(src)} "
-        f"dirty={','.join(dirty) or '-'} test_sha256={file_sha(Path(__file__))} base={BASE_SHA}")
+        f"dirty={','.join(dirty) or '-'} test_sha256={file_sha(Path(__file__))} base={BASE_SHA} red_base={RED_BASE_SHA}")
 
 
 def report(run: Run, scope: str) -> tuple[list[str], list[str]]:
@@ -1800,11 +1873,15 @@ def main(argv=None) -> int:
         base_src = load_base()
         base = Target("base", base_src, sv.set(base_src), sv)
         base.variants = {}
+        old_src = load_red_base()
+        old = Target("red-base", old_src, sv.set(old_src), sv)
+        old.variants = {}
         if a.base:
-            rel = Target("base-as-release", base_src, base.served, sv)
+            # the red run: the page before the sections is served as the release and is its own reference of S14
+            rel = Target("red-base-as-release", old_src, old.served, sv)
         else:
             rel = Target("release", release_src, sv.set(release_src), sv)
-        build_variants(rel, base)
+        build_variants(rel, old)
         targets: list[tuple[Mutant | None, Target]] = []
         if mode == "mutants":
             chosen = [m for m in MUTANTS if a.mutant is None or m.mid.upper() == a.mutant.upper()]
@@ -1820,10 +1897,10 @@ def main(argv=None) -> int:
                 ms = dict(rel.served)
                 ms[m.rel] = sv.body(m.rel, msrc[m.rel])
                 mt = Target(m.mid, msrc, ms, sv)
-                build_variants(mt, base)
+                build_variants(mt, old)
                 targets.append((m, mt))
-        say(f"PREPARED sets: base={len(base.served)} files, release={len(rel.served)} files, variants={len(rel.variants)}, "
-            f"mutants={len(targets)}; no working API address left")
+        say(f"PREPARED sets: base={len(base.served)} files, red_base={len(old.served)} files, release={len(rel.served)} files, "
+            f"variants={len(rel.variants)}, mutants={len(targets)}; no working API address left")
 
         def finish(code_ok: int, failed: list[str]) -> int:
             """A debug run never gives the acceptance code 0."""
@@ -1837,7 +1914,7 @@ def main(argv=None) -> int:
                 run.browsers()
                 if run.wants("S14"):
                     run.ran.add("S14")
-                    for m in s14(rel.src):
+                    for m in s14(rel.src, red_base_file if a.base else base_file):
                         run.fail("S14", m)
                 say(f"RESULT {mode}:")
                 failed, passed = report(run, scope)
