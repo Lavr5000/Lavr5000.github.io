@@ -1669,17 +1669,17 @@ MUTANTS = [
     # stub is built by one served set only, the S9 catalog without the service (s9-yra-out), which holds it to its rules.
     Mutant("M07a", "a price on the stub", "rieltor/rieltor.js", "    t.appendChild(el('h3', 'rl-title', STUB_TITLE));\n",
            "    t.appendChild(el('h3', 'rl-title', STUB_TITLE));\n    t.appendChild(el('span', 'rl-price', '100 ₽'));\n",
-           "S4", {"S9"},
+           "S9", {"S9"},
            "The stub shows «100 ₽»: S9 (s9-yra-out: the stub must be a bare «скоро» card, without a price). The page of "
            "CATALOG_SHA has the service and no stub, so S3, S4 and S11 do not see it: green."),
     Mutant("M07b", "a link on the stub", "rieltor/rieltor.js", "    t.appendChild(el('h3', 'rl-title', STUB_TITLE));\n",
            "    t.appendChild(el('h3', 'rl-title', STUB_TITLE));\n    var ma = el('a', null, 'Заказать'); ma.href = '/rieltor/#arenda'; t.appendChild(ma);\n",
-           "S4", {"S9"},
+           "S9", {"S9"},
            "The stub gets a link: S9 (s9-yra-out counts the links of the stub, it is the last tile of «Аренда» there). "
            "The page of CATALOG_SHA has the service and no stub, so S3, S4, S5 and S11 do not see it: green."),
     Mutant("M07c", "a button on the stub", "rieltor/rieltor.js", "    t.appendChild(el('h3', 'rl-title', STUB_TITLE));\n",
            "    t.appendChild(el('h3', 'rl-title', STUB_TITLE));\n    var mb = el('button', 'rl-btn', 'Заказать'); mb.type = 'button'; t.appendChild(mb);\n",
-           "S4", {"S9"},
+           "S9", {"S9"},
            "The stub gets a button: S9 (s9-yra-out counts the buttons of the stub). The page of CATALOG_SHA has the "
            "service and no stub, so S3, S4, S5 and S11 do not see it: green."),
     Mutant("M08", "a link to the wrong section", "rieltor/index.html", '<a class="rl-area" href="#arenda">',
