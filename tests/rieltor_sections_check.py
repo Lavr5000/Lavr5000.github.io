@@ -1596,10 +1596,16 @@ M6_JS_RESTORE = (
      b"      sa.setAttribute('href', subUrl);\n"),
 )
 M6_BOT = b"https://max.ru/id644404692540_3_bot?start=zayavka-rieltor"
+# The closed tile (2026-12-04) keeps the same bytes as BASE once this line is put back.
+# The short SUB_LIMITS line is already the first half of the M6 pair above.
+SOON_JS_RESTORE = (
+    ("  var SUB_ABOUT = 'Помощник ставится на ваш компьютер и работает с папками клиентов. Подключение пока не открыто.';\n".encode(),
+     "  var SUB_ABOUT = 'Агент работает на китайской модели GLM: ставится на ваш компьютер сам после оплаты, работает с вашими папками клиентов и понимает обычные просьбы своими словами.';\n".encode()),
+)
 
 
 def _m6_restore_js(js: bytes) -> bytes:
-    for new, old in M6_JS_RESTORE:
+    for new, old in SOON_JS_RESTORE + M6_JS_RESTORE:
         if new in js:
             js = js.replace(new, old, 1)
     return js
