@@ -241,7 +241,7 @@ def case_pay_window(br, base):
 
 # a made order with its payment link (the amount is the one the page shows for setup-start)
 PAY_OK = (200, {}, {"order_id": "a" * 32, "order_number": "AV-0123ABCD", "payment_required": True,
-                    "payment_url": f"https://{PAY_HOST}/new/abc", "amount": 750000})
+                    "payment_url": f"https://{PAY_HOST}/new/abc", "amount": 2500000})
 
 
 def case_pay_no_answer(br, base):

@@ -424,15 +424,27 @@
     } catch (x) { return ''; }
   }
 
-  /* a plain open of /rieltor/#prodazha or #arenda: the heading did not exist when the browser looked for the anchor,
-     so it is brought into view once. Not on reload or «back»/«forward»: there the browser restores its own place. */
+  /* a plain open of /rieltor/#prodazha, #arenda or an enabled service card (#foto-plan, #invest-podbor, #usl-…):
+     the heading/card did not exist when the browser looked for the anchor, so it is brought into view once. */
+  function scrollToCard(hash) {
+    if (!hash || hash.length < 2 || hash === '#prodazha' || hash === '#arenda') return;
+    var id = hash.slice(1).replace(/^usl-/, '').replace(/[^a-z0-9-]/g, '');
+    if (!id) return;
+    var card = root.querySelector('.rl-tile[data-enabled="1"][data-uslugi-id="' + id + '"]');
+    if (card) card.scrollIntoView();
+  }
   function openedAt() {
     var hash = window.location.hash;
-    if (hash !== '#prodazha' && hash !== '#arenda') return;
+    if (!hash || hash.length < 2) return;
     if (navType() !== 'navigate') return;
-    var h = document.getElementById(hash.slice(1));
-    if (h && h.tagName === 'H2') h.scrollIntoView();
+    if (hash === '#prodazha' || hash === '#arenda') {
+      var h = document.getElementById(hash.slice(1));
+      if (h && h.tagName === 'H2') h.scrollIntoView();
+      return;
+    }
+    scrollToCard(hash);
   }
+  window.addEventListener('hashchange', function () { scrollToCard(window.location.hash); });
 
   try { frag = build(); } catch (e) { say('build'); return; }
   var mode = 'ok';

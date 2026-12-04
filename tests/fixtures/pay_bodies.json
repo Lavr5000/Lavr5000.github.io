@@ -7,7 +7,7 @@
     "dialog": "order",
     "consent_for": [],
     "service": "Настройка помощника «Старт» на одном рабочем месте",
-    "price": "7 500 ₽"
+    "price": "25 000 ₽"
    }
   ],
   "setup-vip": [
@@ -42,7 +42,7 @@
      "setup-start"
     ],
     "service": "Настройка помощника «Старт» на одном рабочем месте",
-    "price": "7 500 ₽",
+    "price": "25 000 ₽",
     "sent_without_consent": 0,
     "body": {
      "product": "setup-start",

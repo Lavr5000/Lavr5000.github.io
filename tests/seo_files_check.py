@@ -399,7 +399,7 @@ def negative_probes(robots: str, llms: str, pages: dict[str, Page], paths: list[
     probe = llms.replace(first.group(0), "1 500 ₽", 1) if first else llms + "- [x](%s/): 1 500 ₽\n" % SITE
     caught += bool(check_llms(probe, pages))
     caught += bool(check_jsonld("index.html", svc_raw.replace("}</script>", ",}</script>", 1)))
-    caught += bool(check_jsonld("index.html", svc_raw.replace('"price":"7500"', '"price":"7400"', 1)))
+    caught += bool(check_jsonld("index.html", svc_raw.replace('"price":"25000"', '"price":"24900"', 1)))
     caught += bool(check_forbidden("llms.txt", llms + "- [Hermes Agent](%s/#service-5): 15 000 ₽\n" % SITE, []))
     return caught
 

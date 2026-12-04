@@ -8,8 +8,6 @@
   'use strict';
   var BASE = '/assets/scene2/kvartira/', V = '?v=20261124-kv', N = 96, PAR = 6;
   var HOLD0 = 0.04, HOLD1 = 0.92;
-  var STAGES = [[0.1, 'Пустая квартира'], [0.45, 'Расстановка мебели'], [0.72, 'Свет и уют'],
-                [0.9, 'Готово к показу'], [2, 'Ключи на столе']];
   function cl(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function tok(n, f) { return g.SceneGuard ? g.SceneGuard.tok(n, f) : f; }
 
@@ -61,7 +59,7 @@
   function fit(ctx, im, x, y, w, h) { ctx.drawImage(im, x, y, w, h); }
 
   function draw(ctx, W, H, P) {
-    var ink = tok('--ink', ''), brass = tok('--brass', ink), paper = tok('--on-ink', ink);
+    var ink = tok('--ink', ''), brass = tok('--brass', ink);
     var phone = W < 768, s = frames(phone ? 't' : 'p');
     var t = cl((P - HOLD0) / (HOLD1 - HOLD0)), fx = t * (N - 1), i0 = Math.floor(fx), fr = fx - i0;
     s.want = i0; pump(s);
@@ -99,13 +97,6 @@
       }
       ctx.globalAlpha = 1;
     }
-    var label = '', k;
-    for (k = 0; k < STAGES.length; k++) if (t < STAGES[k][0]) { label = STAGES[k][1]; break; }
-    ctx.font = (phone ? '12px' : '13px') + ' "JetBrains Mono",ui-monospace,monospace';
-    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'right';
-    var lx = W - (phone ? 12 : 28), ly = H - (phone ? 14 : 24), lw = ctx.measureText(label).width + 20;
-    ctx.globalAlpha = 0.6; ctx.fillStyle = ink; ctx.fillRect(lx - lw + 10, ly - 16, lw, 24);
-    ctx.globalAlpha = 0.92; ctx.fillStyle = paper; ctx.fillText(label, lx, ly); ctx.globalAlpha = 1;
     ctx.textAlign = 'left'; ctx.fillStyle = brass; ctx.fillRect(0, H - 3, W * cl(P), 3);
   }
 

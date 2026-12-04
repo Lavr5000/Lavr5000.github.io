@@ -50,7 +50,7 @@ CONSENT = "setup-v1-2026-10"
 CONSENT_BY_SERVICE = {"setup-start": "setup-v2-2026-10", "setup-rieltor": "rieltor-v1-2026-10"}  # per-service consent text and version (setup-start draft, approve before release; setup-rieltor own text)
 NEVER_PAY = {"setup-vip"}                                   # assets/pay.js never creates a payment for these ids; tests/start_autosale_check.py covers them
 PAY_HOSTS = ["securepay.tinkoff.ru", "pay.tbank-online.com"]
-AMOUNTS = {"setup-start": 750000, "setup-vip": 4500000, "setup-rieltor": 1000}
+AMOUNTS = {"setup-start": 2500000, "setup-vip": 4500000, "setup-rieltor": 1000}
 PAGES = ["/"]
 MIN_PAY = {"/": 4}                 # data-pay buttons per page: hero 2 + #service-5, #vip (realtor card removed 2026-11-15)
 REQUEST_PAGES = ["/", "/products.html"]      # pages that carry the order windows (a[data-request])
@@ -538,7 +538,7 @@ def case_spasibo_bad_format(br, base, *_):
 def case_spasibo_extra(br, base, *_):
     s = Site(br, base, Mock([("ok",)]))
     try:
-        s.goto(f"/spasibo/?n={GOOD_N}&Success=true&ErrorCode=0&PaymentId=7770001&Status=CONFIRMED&Amount=750000&Pan=430000**0777")
+        s.goto(f"/spasibo/?n={GOOD_N}&Success=true&ErrorCode=0&PaymentId=7770001&Status=CONFIRMED&Amount=2500000&Pan=430000**0777")
         need(s.pg.locator("#spasibo-ok").is_visible(), "#spasibo-ok not visible for a valid n with bank parameters")
         need(s.pg.inner_text("#order-number").strip() == GOOD_N, f"#order-number = {s.pg.inner_text('#order-number')!r}")
         body = s.pg.inner_text("body")

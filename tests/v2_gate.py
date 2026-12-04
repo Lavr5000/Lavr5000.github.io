@@ -328,7 +328,7 @@ FOLD_JS = r"""() => {
   const got = {};
   for (const e of document.querySelectorAll('#hero *')) {
     if (e.children.length || !e.getClientRects().length) continue;
-    const m = e.textContent.replace(/[\s  ]+/g, ' ').match(/(7 ?500|45 ?000) ?₽/);
+    const m = e.textContent.replace(/[\s  ]+/g, ' ').match(/(25 ?000|45 ?000) ?₽/);
     if (m && inFold(e.getBoundingClientRect())) got[m[1].replace(' ', '')] = true;
   }
   return {btns, prices: Object.keys(got).sort(), scrollY: scrollY, innerH: innerHeight};
@@ -674,7 +674,7 @@ def run_gate(base: str, stage: str, exp: str, out_json: str | None) -> tuple[dic
     fd = home.get("fold", {})
     ids = {b["id"] for b in fd.get("btns", []) if b["ok"]}
     S["fold_360x640"] = int({"setup-start", "setup-vip"} <= ids and len(fd.get("btns", [])) >= 2 and all(b["ok"] for b in fd["btns"])
-                            and set(fd.get("prices", [])) >= {"7500", "45000"} and fd.get("scrollY") == 0)
+                            and set(fd.get("prices", [])) >= {"25000", "45000"} and fd.get("scrollY") == 0)
     S["js_raw_kb_home"] = home.get("raw_kb", -1)
     S["js_gzip_kb_home"] = home.get("gzip_kb", -1)
     # tariff_prices_match: cards (home + any [data-tariff] elsewhere) against services.js priceLabel

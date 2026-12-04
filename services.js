@@ -75,9 +75,9 @@ window.AI_SERVICES = [
   {
     id: "setup-start",
     title: { ru: "Настройка помощника «Старт» на одном рабочем месте" },
-    price: { ru: "7500" },
+    price: { ru: "25000" },
     pricingModel: "fixed",
-    priceLabel: { ru: "7 500 ₽" },
+    priceLabel: { ru: "25 000 ₽" },
     unit:  { ru: "одно рабочее место — компьютер одного Клиента" },
   },
   {
