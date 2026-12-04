@@ -123,7 +123,7 @@ PAGE = "/rieltor/"
 BOT = "https://max.ru/id644404692540_3_bot?start="
 # the `sha256` field of the catalog JSON (the same value as data-uslugi-sha256 of the static list; not the hash of the
 # file): uslugi.catalog.js of 1fd75af; ea55966 did not change the catalog
-CATALOG_SHA = "74daf0b10f03012715ea3fd822f6d26ae21fd67a02531cc12229796c991a2b4b"
+CATALOG_SHA = "31e107e49b738333f258c6682b976c1b5c235f0c1f2a4e3af1b02327a63570c3"
 NB = " "
 CHECKS = [f"S{i}" for i in range(1, 15)]
 BROWSER_CHECKS = set(CHECKS) - {"S14"}
@@ -140,10 +140,11 @@ SECTION_KEYS = ["prodazha", "arenda", "drugie"]
 # #uslugi-tiles on the deployed page 1fd75af, written as literal rows (not computed from the catalog being checked).
 # «Аренда» keeps the order of the catalog: yurproverka-arenda (the 3rd service), arenda, invest-podbor; the stub is
 # not built while the catalog has the service (it is checked in S9). Update only together with a checked catalog update.
-S3_GRID = [("card", "setup-rieltor"), ("h", "prodazha"), ("card", "spravka-cena"), ("card", "yurproverka"),
-           ("card", "foto-plan"), ("card", "dkp"), ("card", "predv-dkp"), ("h", "arenda"),
-           ("card", "yurproverka-arenda"), ("card", "arenda"), ("card", "invest-podbor"), ("h", "drugie"),
-           ("card", "paket-5"), ("card", "kontent-socseti"), ("card", "razmeshchenie"), ("card", "podbor-banka")]
+S3_GRID = [("h", "prodazha"), ("card", "spravka-cena"), ("card", "yurproverka"), ("card", "foto-plan"),
+           ("card", "dkp"), ("card", "predv-dkp"), ("h", "arenda"), ("card", "yurproverka-arenda"),
+           ("card", "arenda"), ("card", "invest-podbor"), ("h", "drugie"), ("card", "paket-5"),
+           ("card", "kontent-socseti"), ("card", "razmeshchenie"), ("card", "podbor-banka"),
+           ("card", "setup-rieltor")]
 S3_IDS = [k for t, k in S3_GRID if t == "card"]
 S9_VARIANTS = ["s9-shuffled", "s9-yra-on", "s9-yra-off", "s9-yra-out", "s9-open-sub-bundle", "s9-unknown", "s9-empty-section"]
 S1_VIEWPORTS = [(360, 640), (375, 553), (390, 664), (390, 800), (1440, 900)]
@@ -1641,8 +1642,11 @@ def s14(src: dict[str, bytes], ref_file=base_file) -> list[str]:
     else:
         block = rh[rh.index(mb):rh.index(me) + len(me)]
         base_block = bh[bh.index(mb):bh.index(me) + len(me)]
-        if block != base_block and (CATALOG_SHA.encode() not in block or M6_BOT not in block):
-            bad.append("the USLUGI block of rieltor/index.html differs from BASE_SHA and is not the M6 block")
+        soon_sub = b'data-uslugi-id="setup-rieltor" data-enabled="0"'
+        closed = CATALOG_SHA.encode() in block and soon_sub in block and b"uslugi-soon" in block
+        opened = CATALOG_SHA.encode() in block and M6_BOT in block
+        if block != base_block and not (closed or opened):
+            bad.append("the USLUGI block of rieltor/index.html differs from BASE_SHA and is not the closed or M6 block")
     return bad
 
 

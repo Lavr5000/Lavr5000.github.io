@@ -957,10 +957,10 @@ window.USLUGI_CATALOG = {
    "version": "0"
   }
  ],
- "sha256": "74daf0b10f03012715ea3fd822f6d26ae21fd67a02531cc12229796c991a2b4b",
+ "sha256": "31e107e49b738333f258c6682b976c1b5c235f0c1f2a4e3af1b02327a63570c3",
  "subscription": {
   "decision": "2026-12-04 20:22",
-  "enabled": true,
+  "enabled": false,
   "id": "setup-rieltor",
   "monthly_order_limit": 30,
   "price_kop": 2500000,
