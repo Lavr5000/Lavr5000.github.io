@@ -21,17 +21,17 @@
 <link rel="icon" href="/favicon.ico" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="stylesheet" href="/assets/fonts.css?v=20260813-catalog" />
-<link rel="stylesheet" href="/assets/site3.css?v=664290540435" />
-<script defer src="/assets/site3.js?v=664290540435"></script>
+<link rel="stylesheet" href="/assets/site3.css?v=5f3c0f673a66" />
+<script defer src="/assets/site3.js?v=5f3c0f673a66"></script>
 <script defer src="/assets/metrika.js?v=20261115-tr"></script>
 <!-- chrome:head:begin (scripts/build_chrome.py) -->
-<link rel="stylesheet" href="/assets/tokens.css?v=664290540435" />
-<meta name="build" content="664290540435" />
-<link rel="stylesheet" href="/assets/chrome.css?v=664290540435" />
-<script defer src="/assets/chrome.js?v=664290540435"></script>
+<link rel="stylesheet" href="/assets/tokens.css?v=5f3c0f673a66" />
+<meta name="build" content="5f3c0f673a66" />
+<link rel="stylesheet" href="/assets/chrome.css?v=5f3c0f673a66" />
+<script defer src="/assets/chrome.js?v=5f3c0f673a66"></script>
 <script defer src="/assets/too-many-requests.js?v=20261129-429"></script>
-<script defer src="/services.config.js?v=664290540435"></script>
-<script defer src="/assets/pay.js?v=664290540435"></script>
+<script defer src="/services.config.js?v=5f3c0f673a66"></script>
+<script defer src="/assets/pay.js?v=5f3c0f673a66"></script>
 <!-- chrome:head:end -->
 <script defer src="/assets/scene-guard.js?v=20261114-s2"></script>
 <script defer src="/assets/scene2/house.js?v=20261124-fl"></script>
@@ -301,8 +301,8 @@
         <label class="dlg-consent" for="pay-consent">
           <input id="pay-consent" name="consent" type="checkbox" required />
           <span id="pay-consent-text">Я принимаю условия <a href="/oferta.html" target="_blank" rel="noopener">оферты</a> и даю согласие на обработку моих персональных данных — адреса электронной почты и контакта для связи — для оформления заказа, отправки кассового чека и связи со мной по этому заказу, как описано в <a href="/privacy.html" target="_blank" rel="noopener">политике конфиденциальности</a>.</span>
-          <!-- draft, approve before release: setup-start consent setup-v2 = part 1 (offer, here) + blank line + part 2 (personal data, next label), as in tests/fixtures/soglasie-setup-v2.txt; the sha256 of the two visible texts joined by a blank line is checked by the server and by tests/start_autosale_check.py -->
-          <span id="pay-consent-text-setup-start" data-consent-for="setup-start" hidden>Я принимаю условия <a href="/oferta.html" target="_blank" rel="noopener">оферты</a> редакции 1.6, в том числе порядок проверки компьютера перед установкой, удалённого доступа к нему на время настройки, доступа к модели и возврата оплаты.</span>
+          <!-- setup-start consent setup-v3-2026-12 = part 1 (offer, here) + blank line + part 2 (personal data, next label), as in tests/fixtures/soglasie-setup-v3.txt; the sha256 of the two visible texts joined by a blank line is checked by the server and by tests/start_autosale_check.py -->
+          <span id="pay-consent-text-setup-start" data-consent-for="setup-start" hidden>Я принимаю условия <a href="/oferta.html" target="_blank" rel="noopener">оферты</a> редакции 1.15, в том числе порядок проверки компьютера перед установкой, удалённого доступа к нему на время настройки, доступа к модели и возврата оплаты.</span>
           <span id="pay-consent-text-rieltor" data-consent-for="setup-rieltor" hidden>Я принимаю условия <a href="/oferta.html" target="_blank" rel="noopener">оферты</a> и даю согласие на обработку моих персональных данных — адреса электронной почты и контакта для связи — для оформления заказа, отправки кассового чека, письма со ссылкой на подключение и связи со мной по этому заказу, как описано в <a href="/privacy.html" target="_blank" rel="noopener">политике конфиденциальности</a>. Я знаю, что тексты моих задач помощник передаёт на обработку зарубежной модели, а паспортные данные в модель не передаются.</span>
         </label>
         <label class="dlg-consent" for="pay-consent-pd" data-consent-for="setup-start" hidden>

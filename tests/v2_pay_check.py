@@ -47,10 +47,10 @@ from v2_gate import Served, block_metrika, settle, norm_price   # noqa: E402
 
 API = "https://api.ai-vibes.ru"
 CONSENT = "setup-v1-2026-10"
-CONSENT_BY_SERVICE = {"setup-start": "setup-v2-2026-10", "setup-rieltor": "rieltor-v1-2026-10"}  # per-service consent text and version (setup-start draft, approve before release; setup-rieltor own text)
+CONSENT_BY_SERVICE = {"setup-start": "setup-v3-2026-12", "setup-rieltor": "rieltor-v1-2026-10"}  # per-service consent text and version (setup-start offer 1.15; setup-rieltor own text)
 NEVER_PAY = {"setup-vip"}                                   # assets/pay.js never creates a payment for these ids; tests/start_autosale_check.py covers them
 PAY_HOSTS = ["securepay.tinkoff.ru", "pay.tbank-online.com"]
-AMOUNTS = {"setup-start": 2500000, "setup-vip": 4500000, "setup-rieltor": 1000}
+AMOUNTS = {"setup-start": 2500000, "setup-vip": 4500000, "setup-rieltor": 2500000}
 PAGES = ["/"]
 MIN_PAY = {"/": 4}                 # data-pay buttons per page: hero 2 + #service-5, #vip (realtor card removed 2026-11-15)
 REQUEST_PAGES = ["/", "/products.html"]      # pages that carry the order windows (a[data-request])

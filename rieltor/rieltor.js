@@ -19,7 +19,7 @@
   /* D-1: the tile copy is fixed by the owner decision (for-linejka.md, block 1); only the price still comes from the catalog */
   var SUB_TITLE = 'Помощник риэлтора на вашем компьютере';
   var SUB_LEAD = 'Рутина по объекту за минуты: справка о цене, проверка документов, договоры.';
-  var SUB_ABOUT = 'Агент работает на китайской модели GLM: ставится на ваш компьютер сам после оплаты, работает с вашими папками клиентов и понимает обычные просьбы своими словами.';
+  var SUB_ABOUT = 'Разовая настройка на ваш компьютер: навыки риэлтора уже внутри, помощник работает с вашими папками. Подписку на модель оформляете сами. Заявка — в мессенджере MAX.';
   var SUB_CAN_LABEL = 'Что уже умеет:';
   var SUB_CAN = [
     'отчёт о цене по аналогам: три цены, Excel и Word для собственника;',
@@ -29,9 +29,9 @@
     'текст объявления для Авито и памятка, что вводить в поля Авито и ЦИАН;',
     'фото до/после и планировка с подписью «визуализация».'
   ];
-  var SUB_LIMITS = 'До 30 заказов в месяц. Пробного периода нет. Помощник не заменяет юриста и оценщика.';
-  var SUB_BTN = 'Подключить';
-  var SUB_PER_MONTH = 'в месяц';
+  var SUB_LIMITS = 'Пробного периода нет. Помощник не заменяет юриста и оценщика.';
+  var SUB_BTN = 'Оставить заявку';
+  var SUB_PER_MONTH = 'разовая настройка';
   var PAY_NOTE = 'Оплатите на сайте и продолжите в боте либо сразу закажите в боте: бот сам проведёт по шагам и покажет согласие.';
   /* The optional promo code: ?promo= on the page pre-fills the form field; the backend checks the code,
    * the discounted amount is confirmed by the bank page (the button keeps the catalog price). */
@@ -250,7 +250,8 @@
   function build() {
     var frag = document.createDocumentFragment();
     var sub = cat.subscription;
-    var subUrl = typeof sub.url === 'string' && sub.url.charAt(0) === '/' ? sub.url : '/#service-rieltor';
+    var rawUrl = typeof sub.url === 'string' ? sub.url : '';
+    var subUrl = (rawUrl.charAt(0) === '/' || rawUrl.indexOf('https://max.ru/') === 0) ? rawUrl : '/#service-rieltor';
     var subOpen = sub.enabled !== false;   // a closed subscription goes last, marked «скоро», with no price and no button
     var st = tile('subscription', sub.id, subOpen, SUB_TITLE);
     var left = el('div', 'rl-sub-main');
@@ -270,6 +271,7 @@
       body.appendChild(priceLine);
       var sa = el('a', 'btn-pay rl-btn', SUB_BTN);
       sa.setAttribute('href', subUrl);
+      if (subUrl.indexOf('https://') === 0) sa.rel = 'noopener';
       body.appendChild(sa);
       st.appendChild(body);
       frag.appendChild(st);

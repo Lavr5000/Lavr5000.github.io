@@ -97,20 +97,25 @@ def check_browser() -> list[str]:
             if overflow:
                 bad.append(f"M3/M4 @{tag}: horizontal overflow on /")
 
-            # М3: click setup-start opens order-dialog (heldServices) with 25 000 ₽
+            # М6: click setup-start opens the payment dialog with 25 000 ₽. Do not submit: that would call the live API.
             start_btn = pg.locator('#service-5 a[data-pay][data-service-id="setup-start"]')
             if start_btn.count() != 1:
                 bad.append(f"M3 @{tag}: #service-5 setup-start button missing")
             else:
                 start_btn.click()
                 pg.wait_for_timeout(150)
-                if not pg.locator("#order-dialog[open]").count():
-                    bad.append(f"M3 @{tag}: clicking setup-start did not open #order-dialog")
+                if not pg.locator("#pay-dialog[open]").count():
+                    bad.append(f"M3 @{tag}: clicking setup-start did not open #pay-dialog")
                 else:
-                    price_txt = pg.locator("#order-price").inner_text().strip()
+                    price_txt = pg.locator("#pay-price").inner_text().strip()
                     if "25 000 ₽" not in price_txt:
-                        bad.append(f"M3 @{tag}: #order-price is {price_txt!r}, expected 25 000 ₽")
-                    pg.locator("#order-dialog .dlg-close").click()
+                        bad.append(f"M3 @{tag}: #pay-price is {price_txt!r}, expected 25 000 ₽")
+                    consent = pg.locator("#pay-consent-text-setup-start")
+                    if not consent.count() or not consent.is_visible():
+                        bad.append(f"M3 @{tag}: setup-start consent is not visible")
+                    if pg.locator("#order-dialog[open]").count():
+                        bad.append(f"M3 @{tag}: #order-dialog opened together with payment")
+                    pg.locator("#pay-dialog .dlg-close").click()
                     pg.wait_for_timeout(100)
 
             # М4: #max-agent tile and interactive demo

@@ -47,11 +47,11 @@ from v2_gate import ROOT, Served, block_metrika, settle, norm_price   # noqa: E4
 
 API = "https://api.ai-vibes.ru"
 PAY_HOST = "pay.tbank-online.com"
-CATALOGUE = {"setup-start": 2500000, "setup-vip": 4500000, "setup-rieltor": 1000}   # rieltor: 10 RUB subscription, PO decision 2026-10-25 14:37   # known data-pay ids -> kopecks
+CATALOGUE = {"setup-start": 2500000, "setup-vip": 4500000, "setup-rieltor": 2500000}   # realtor: one-time setup 25 000 RUB, PO 2026-12-04 M6-2-B; payment stays held
 ALWAYS_HELD = {"setup-vip", "setup-rieltor"}      # never open for payment in the start/autosale line of branches
-START_CONSENT_VERSION = "setup-v2-2026-10"
+START_CONSENT_VERSION = "setup-v3-2026-12"
 EMAIL, CONTACT = "check@example.com", "+7 900 000-00-00"
-FIXTURE = ROOT / "tests" / "fixtures" / "soglasie-setup-v2.txt"
+FIXTURE = ROOT / "tests" / "fixtures" / "soglasie-setup-v3.txt"
 CONSENT_PARTS = ("pay-consent-text-setup-start", "pay-consent-pd-text-setup-start")   # joined by a blank line = the fixture
 NUM = "AV-0123ABCD"
 KEY = "ABCDEFGHJKLMNPQRSTUV"
@@ -392,7 +392,7 @@ def main(argv=None) -> int:
         cfg = read(ROOT / "services.config.js")
         need(re.search(r"enabled\s*:\s*true", cfg), "enabled must be true (the hold list is what keeps the services in the request mode)")
         need(re.search(r'consentVersions\s*:\s*\{\s*"setup-start"\s*:\s*"' + START_CONSENT_VERSION + '"', cfg), "consentVersions[setup-start]")
-        need("draft, approve before release" in cfg, "the consent draft mark is missing in services.config.js")
+        need("draft, approve before release" not in cfg, "setup-start consent is still marked draft")
         sha = consent_sha()
         for url, _ in pay_pages:
             f = ROOT / (url.strip("/") + "/index.html" if url.endswith("/") and url != "/" else (url.strip("/") or "index.html"))

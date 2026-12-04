@@ -7,7 +7,7 @@
  * consentVersion must match the version accepted by the backend for the setup services.
  * consentVersions per-service override {serviceId: version}; the matching text lives in the shared payment
  *                dialog as [data-consent-for="<serviceId>"] (scripts/build_chrome.py) and its sha256 is checked by
- *                the backend. setup-start: DRAFT, approve before release (texts/soglasie-setup-v2.txt, offer 1.6): two
+ *                the backend. setup-start: offer 1.15, consent setup-v3-2026-12 (tests/fixtures/soglasie-setup-v3.txt): two
  *                checkboxes - the offer and, separately, personal data (152-FZ); the hash is taken over both texts.
  * heldServices  ids that keep the request dialog even when `enabled` is true (their button reads «Заказать …»).
  *                Branch start/autosale: every paid service is held, INCLUDING setup-start (the front is rolled out
@@ -21,8 +21,8 @@ window.AI_PAY = {
   enabled: true,
   api: "https://api.ai-vibes.ru",
   consentVersion: "setup-v1-2026-10",
-  consentVersions: { "setup-start": "setup-v2-2026-10" }, // draft, approve before release
-  heldServices: ["setup-start", "setup-vip", "setup-rieltor"], // sales of setup-start closed (PO 27.10.2026, R-2-A)
+  consentVersions: { "setup-start": "setup-v3-2026-12" },
+  heldServices: ["setup-vip", "setup-rieltor"], // setup-start payment open (PO 2026-12-04, M6-4-B); vip and realtor stay on a request
   allowedPayHosts: ["securepay.tinkoff.ru", "pay.tbank-online.com"],
   timeoutMs: 15000
 };

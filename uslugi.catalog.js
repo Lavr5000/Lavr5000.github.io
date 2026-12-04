@@ -957,16 +957,16 @@ window.USLUGI_CATALOG = {
    "version": "0"
   }
  ],
- "sha256": "3c84ebf28499b4248f2b46f3e730f201ce2b95f5fc757042b8a5e95d0315e70e",
+ "sha256": "74daf0b10f03012715ea3fd822f6d26ae21fd67a02531cc12229796c991a2b4b",
  "subscription": {
-  "decision": "2026-10-25 14:37",
-  "enabled": false,
+  "decision": "2026-12-04 20:22",
+  "enabled": true,
   "id": "setup-rieltor",
   "monthly_order_limit": 30,
-  "price_kop": 1000,
-  "price_label": "10 ₽",
+  "price_kop": 2500000,
+  "price_label": "25 000 ₽",
   "title": "Настройка помощника риэлтора на одном рабочем месте",
-  "url": "/services/#service-rieltor"
+  "url": "https://max.ru/id644404692540_3_bot?start=zayavka-rieltor"
  },
  "version": "2026-11-08.2"
 };

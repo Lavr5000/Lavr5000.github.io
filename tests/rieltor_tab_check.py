@@ -64,7 +64,7 @@ PAGE = "/rieltor/"
 KIT_DEFAULT = Path(os.path.expanduser("~")) / ".claude" / "0 ProEKTi" / "client-agent-kit-rl-uslugi"
 MARK_B, MARK_E = "<!-- USLUGI:BEGIN -->", "<!-- USLUGI:END -->"
 PAY_NOTE = "закажите в боте"
-DEMO_IDS = {"spravka-cena", "yurproverka", "foto-plan", "dkp", "predv-dkp", "invest-podbor"}   # tiles with the «Демонстрация услуги» button   # every enabled tile explains both ways: pay on the site or order in the bot
+DEMO_IDS = {"spravka-cena", "yurproverka", "foto-plan", "dkp", "predv-dkp", "invest-podbor", "yurproverka-arenda", "arenda"}   # tiles with the «Демонстрация услуги» button, including the rent demos of 2026-12-03
 CONSENT_VERSION = "uslugi-site-v3-2026-11"
 
 SKIP = object()
@@ -331,17 +331,15 @@ def _(ctx):
     assert sub["id"] == "setup-rieltor"
     assert flat(sub["price_label"]) == flat(services_js_price("setup-rieltor")), \
         f"catalog {sub['price_label']!r} != services.js {services_js_price('setup-rieltor')!r}"
-    assert sub["price_kop"] == 1000  # owner 2026-10-25 14:37: all paid positions 10 RUB for the check period
+    assert sub["price_kop"] == 2500000  # PO 2026-12-04 M6-2-B: one-time setup, not the 10 RUB check price
 
 
 @case("subscription.target_card_exists")
 def _(ctx):
     url = catalog()["subscription"]["url"]
-    path, _, frag = url.partition("#")
-    target = redirect_target(url)   # the catalog copy may keep /services/#service-rieltor: the redirect map sends it to /rieltor/
-    # PO 2026-11-15 R-1-V: the realtor assistant is in development, sold nowhere; the home card is gone,
-    # the old anchors land on /rieltor/ where the subscription tile says «скоро»
-    assert target == "/rieltor/", f"{url} -> {target}"
+    # PO 2026-12-04 M6-2-B: the tile asks in MAX. It does not open site payment and does not point at /rieltor/.
+    assert url == "https://max.ru/id644404692540_3_bot?start=zayavka-rieltor", url
+    assert redirect_target(url) == url
     assert 'data-service-id="setup-rieltor"' not in read("index.html").replace('data-consent-for="setup-rieltor"', "")
 
 

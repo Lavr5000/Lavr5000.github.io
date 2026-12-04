@@ -123,7 +123,7 @@ PAGE = "/rieltor/"
 BOT = "https://max.ru/id644404692540_3_bot?start="
 # the `sha256` field of the catalog JSON (the same value as data-uslugi-sha256 of the static list; not the hash of the
 # file): uslugi.catalog.js of 1fd75af; ea55966 did not change the catalog
-CATALOG_SHA = "3c84ebf28499b4248f2b46f3e730f201ce2b95f5fc757042b8a5e95d0315e70e"
+CATALOG_SHA = "74daf0b10f03012715ea3fd822f6d26ae21fd67a02531cc12229796c991a2b4b"
 NB = " "
 CHECKS = [f"S{i}" for i in range(1, 15)]
 BROWSER_CHECKS = set(CHECKS) - {"S14"}
@@ -140,10 +140,10 @@ SECTION_KEYS = ["prodazha", "arenda", "drugie"]
 # #uslugi-tiles on the deployed page 1fd75af, written as literal rows (not computed from the catalog being checked).
 # «Аренда» keeps the order of the catalog: yurproverka-arenda (the 3rd service), arenda, invest-podbor; the stub is
 # not built while the catalog has the service (it is checked in S9). Update only together with a checked catalog update.
-S3_GRID = [("h", "prodazha"), ("card", "spravka-cena"), ("card", "yurproverka"), ("card", "foto-plan"), ("card", "dkp"),
-           ("card", "predv-dkp"), ("h", "arenda"), ("card", "yurproverka-arenda"), ("card", "arenda"),
-           ("card", "invest-podbor"), ("h", "drugie"), ("card", "paket-5"), ("card", "kontent-socseti"),
-           ("card", "razmeshchenie"), ("card", "podbor-banka"), ("card", "setup-rieltor")]
+S3_GRID = [("card", "setup-rieltor"), ("h", "prodazha"), ("card", "spravka-cena"), ("card", "yurproverka"),
+           ("card", "foto-plan"), ("card", "dkp"), ("card", "predv-dkp"), ("h", "arenda"),
+           ("card", "yurproverka-arenda"), ("card", "arenda"), ("card", "invest-podbor"), ("h", "drugie"),
+           ("card", "paket-5"), ("card", "kontent-socseti"), ("card", "razmeshchenie"), ("card", "podbor-banka")]
 S3_IDS = [k for t, k in S3_GRID if t == "card"]
 S9_VARIANTS = ["s9-shuffled", "s9-yra-on", "s9-yra-off", "s9-yra-out", "s9-open-sub-bundle", "s9-unknown", "s9-empty-section"]
 S1_VIEWPORTS = [(360, 640), (375, 553), (390, 664), (390, 800), (1440, 900)]
@@ -1577,6 +1577,39 @@ DEMO_KEY_BASE = (b"  var DEMO_KEY = { 'spravka-cena': 'spravka', 'yurproverka': 
 DEMO_KEY_RENT = (b"  var DEMO_KEY = { 'spravka-cena': 'spravka', 'yurproverka': 'yur', 'foto-plan': 'foto', 'dkp': 'dkp', "
                  b"'predv-dkp': 'pdkp',\n                   'yurproverka-arenda': 'yurar', 'arenda': 'arenda', "
                  b"'invest-podbor': 'invest' };\n")
+# M6 (2026-12-04): the subscription copy and the MAX link are the only extra allowed bytes before `var frag;`.
+# Put them back before the byte compare so the pay form stays frozen.
+M6_JS_RESTORE = (
+    (b"  var SUB_ABOUT = '\xd0\xa0\xd0\xb0\xd0\xb7\xd0\xbe\xd0\xb2\xd0\xb0\xd1\x8f \xd0\xbd\xd0\xb0\xd1\x81\xd1\x82\xd1\x80\xd0\xbe\xd0\xb9\xd0\xba\xd0\xb0 \xd0\xbd\xd0\xb0 \xd0\xb2\xd0\xb0\xd1\x88 \xd0\xba\xd0\xbe\xd0\xbc\xd0\xbf\xd1\x8c\xd1\x8e\xd1\x82\xd0\xb5\xd1\x80: \xd0\xbd\xd0\xb0\xd0\xb2\xd1\x8b\xd0\xba\xd0\xb8 \xd1\x80\xd0\xb8\xd1\x8d\xd0\xbb\xd1\x82\xd0\xbe\xd1\x80\xd0\xb0 \xd1\x83\xd0\xb6\xd0\xb5 \xd0\xb2\xd0\xbd\xd1\x83\xd1\x82\xd1\x80\xd0\xb8, \xd0\xbf\xd0\xbe\xd0\xbc\xd0\xbe\xd1\x89\xd0\xbd\xd0\xb8\xd0\xba \xd1\x80\xd0\xb0\xd0\xb1\xd0\xbe\xd1\x82\xd0\xb0\xd0\xb5\xd1\x82 \xd1\x81 \xd0\xb2\xd0\xb0\xd1\x88\xd0\xb8\xd0\xbc\xd0\xb8 \xd0\xbf\xd0\xb0\xd0\xbf\xd0\xba\xd0\xb0\xd0\xbc\xd0\xb8. \xd0\x9f\xd0\xbe\xd0\xb4\xd0\xbf\xd0\xb8\xd1\x81\xd0\xba\xd1\x83 \xd0\xbd\xd0\xb0 \xd0\xbc\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd1\x8c \xd0\xbe\xd1\x84\xd0\xbe\xd1\x80\xd0\xbc\xd0\xbb\xd1\x8f\xd0\xb5\xd1\x82\xd0\xb5 \xd1\x81\xd0\xb0\xd0\xbc\xd0\xb8. \xd0\x97\xd0\xb0\xd1\x8f\xd0\xb2\xd0\xba\xd0\xb0 \xe2\x80\x94 \xd0\xb2 \xd0\xbc\xd0\xb5\xd1\x81\xd1\x81\xd0\xb5\xd0\xbd\xd0\xb4\xd0\xb6\xd0\xb5\xd1\x80\xd0\xb5 MAX.';\n",
+     b"  var SUB_ABOUT = '\xd0\x90\xd0\xb3\xd0\xb5\xd0\xbd\xd1\x82 \xd1\x80\xd0\xb0\xd0\xb1\xd0\xbe\xd1\x82\xd0\xb0\xd0\xb5\xd1\x82 \xd0\xbd\xd0\xb0 \xd0\xba\xd0\xb8\xd1\x82\xd0\xb0\xd0\xb9\xd1\x81\xd0\xba\xd0\xbe\xd0\xb9 \xd0\xbc\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb8 GLM: \xd1\x81\xd1\x82\xd0\xb0\xd0\xb2\xd0\xb8\xd1\x82\xd1\x81\xd1\x8f \xd0\xbd\xd0\xb0 \xd0\xb2\xd0\xb0\xd1\x88 \xd0\xba\xd0\xbe\xd0\xbc\xd0\xbf\xd1\x8c\xd1\x8e\xd1\x82\xd0\xb5\xd1\x80 \xd1\x81\xd0\xb0\xd0\xbc \xd0\xbf\xd0\xbe\xd1\x81\xd0\xbb\xd0\xb5 \xd0\xbe\xd0\xbf\xd0\xbb\xd0\xb0\xd1\x82\xd1\x8b, \xd1\x80\xd0\xb0\xd0\xb1\xd0\xbe\xd1\x82\xd0\xb0\xd0\xb5\xd1\x82 \xd1\x81 \xd0\xb2\xd0\xb0\xd1\x88\xd0\xb8\xd0\xbc\xd0\xb8 \xd0\xbf\xd0\xb0\xd0\xbf\xd0\xba\xd0\xb0\xd0\xbc\xd0\xb8 \xd0\xba\xd0\xbb\xd0\xb8\xd0\xb5\xd0\xbd\xd1\x82\xd0\xbe\xd0\xb2 \xd0\xb8 \xd0\xbf\xd0\xbe\xd0\xbd\xd0\xb8\xd0\xbc\xd0\xb0\xd0\xb5\xd1\x82 \xd0\xbe\xd0\xb1\xd1\x8b\xd1\x87\xd0\xbd\xd1\x8b\xd0\xb5 \xd0\xbf\xd1\x80\xd0\xbe\xd1\x81\xd1\x8c\xd0\xb1\xd1\x8b \xd1\x81\xd0\xb2\xd0\xbe\xd0\xb8\xd0\xbc\xd0\xb8 \xd1\x81\xd0\xbb\xd0\xbe\xd0\xb2\xd0\xb0\xd0\xbc\xd0\xb8.';\n"),
+    (b"  var SUB_LIMITS = '\xd0\x9f\xd1\x80\xd0\xbe\xd0\xb1\xd0\xbd\xd0\xbe\xd0\xb3\xd0\xbe \xd0\xbf\xd0\xb5\xd1\x80\xd0\xb8\xd0\xbe\xd0\xb4\xd0\xb0 \xd0\xbd\xd0\xb5\xd1\x82. \xd0\x9f\xd0\xbe\xd0\xbc\xd0\xbe\xd1\x89\xd0\xbd\xd0\xb8\xd0\xba \xd0\xbd\xd0\xb5 \xd0\xb7\xd0\xb0\xd0\xbc\xd0\xb5\xd0\xbd\xd1\x8f\xd0\xb5\xd1\x82 \xd1\x8e\xd1\x80\xd0\xb8\xd1\x81\xd1\x82\xd0\xb0 \xd0\xb8 \xd0\xbe\xd1\x86\xd0\xb5\xd0\xbd\xd1\x89\xd0\xb8\xd0\xba\xd0\xb0.';\n",
+     b"  var SUB_LIMITS = '\xd0\x94\xd0\xbe 30 \xd0\xb7\xd0\xb0\xd0\xba\xd0\xb0\xd0\xb7\xd0\xbe\xd0\xb2 \xd0\xb2 \xd0\xbc\xd0\xb5\xd1\x81\xd1\x8f\xd1\x86. \xd0\x9f\xd1\x80\xd0\xbe\xd0\xb1\xd0\xbd\xd0\xbe\xd0\xb3\xd0\xbe \xd0\xbf\xd0\xb5\xd1\x80\xd0\xb8\xd0\xbe\xd0\xb4\xd0\xb0 \xd0\xbd\xd0\xb5\xd1\x82. \xd0\x9f\xd0\xbe\xd0\xbc\xd0\xbe\xd1\x89\xd0\xbd\xd0\xb8\xd0\xba \xd0\xbd\xd0\xb5 \xd0\xb7\xd0\xb0\xd0\xbc\xd0\xb5\xd0\xbd\xd1\x8f\xd0\xb5\xd1\x82 \xd1\x8e\xd1\x80\xd0\xb8\xd1\x81\xd1\x82\xd0\xb0 \xd0\xb8 \xd0\xbe\xd1\x86\xd0\xb5\xd0\xbd\xd1\x89\xd0\xb8\xd0\xba\xd0\xb0.';\n"),
+    (b"  var SUB_BTN = '\xd0\x9e\xd1\x81\xd1\x82\xd0\xb0\xd0\xb2\xd0\xb8\xd1\x82\xd1\x8c \xd0\xb7\xd0\xb0\xd1\x8f\xd0\xb2\xd0\xba\xd1\x83';\n",
+     b"  var SUB_BTN = '\xd0\x9f\xd0\xbe\xd0\xb4\xd0\xba\xd0\xbb\xd1\x8e\xd1\x87\xd0\xb8\xd1\x82\xd1\x8c';\n"),
+    (b"  var SUB_PER_MONTH = '\xd1\x80\xd0\xb0\xd0\xb7\xd0\xbe\xd0\xb2\xd0\xb0\xd1\x8f \xd0\xbd\xd0\xb0\xd1\x81\xd1\x82\xd1\x80\xd0\xbe\xd0\xb9\xd0\xba\xd0\xb0';\n",
+     b"  var SUB_PER_MONTH = '\xd0\xb2 \xd0\xbc\xd0\xb5\xd1\x81\xd1\x8f\xd1\x86';\n"),
+    (b"    var rawUrl = typeof sub.url === 'string' ? sub.url : '';\n"
+     b"    var subUrl = (rawUrl.charAt(0) === '/' || rawUrl.indexOf('https://max.ru/') === 0) ? rawUrl : '/#service-rieltor';\n",
+     b"    var subUrl = typeof sub.url === 'string' && sub.url.charAt(0) === '/' ? sub.url : '/#service-rieltor';\n"),
+    (b"      sa.setAttribute('href', subUrl);\n      if (subUrl.indexOf('https://') === 0) sa.rel = 'noopener';\n",
+     b"      sa.setAttribute('href', subUrl);\n"),
+)
+M6_BOT = b"https://max.ru/id644404692540_3_bot?start=zayavka-rieltor"
+
+
+def _m6_restore_js(js: bytes) -> bytes:
+    for new, old in M6_JS_RESTORE:
+        if new in js:
+            js = js.replace(new, old, 1)
+    return js
+
+
+_BUILD_Q = re.compile(br"\?v=[0-9a-f]{12}")
+_BUILD_META = re.compile(br'<meta name="build" content="[0-9a-f]{12}" />')
+
+
+def _norm_build(data: bytes) -> bytes:
+    return _BUILD_META.sub(b'<meta name="build" content="BUILD" />', _BUILD_Q.sub(b"?v=BUILD", data))
 
 
 def s14(src: dict[str, bytes], ref_file=base_file) -> list[str]:
@@ -1587,11 +1620,17 @@ def s14(src: dict[str, bytes], ref_file=base_file) -> list[str]:
     b_js, r_js = ref_file("rieltor/rieltor.js"), src.get("rieltor/rieltor.js", b"")
     if b_js.count(mark) != 1 or r_js.count(mark) != 1:
         bad.append(f"rieltor.js: the line `var frag;` occurs {r_js.count(mark)} times (BASE {b_js.count(mark)})")
-    elif r_js[:r_js.index(mark) + len(mark)].replace(DEMO_KEY_RENT, DEMO_KEY_BASE, 1) != b_js[:b_js.index(mark) + len(mark)]:
-        bad.append("rieltor.js before `var frag;` differs from BASE_SHA")
-    for rel in ("uslugi.catalog.js", "spasibo/index.html"):
-        if src.get(rel) != ref_file(rel):
-            bad.append(f"{rel} differs from BASE_SHA")
+    else:
+        restored = _m6_restore_js(r_js).replace(DEMO_KEY_RENT, DEMO_KEY_BASE, 1)
+        if restored[:restored.index(mark) + len(mark)] != b_js[:b_js.index(mark) + len(mark)]:
+            bad.append("rieltor.js before `var frag;` differs from BASE_SHA")
+    cat = src.get("uslugi.catalog.js", b"")
+    if cat != ref_file("uslugi.catalog.js"):
+        if CATALOG_SHA.encode() not in cat or b'"price_kop": 2500000' not in cat or M6_BOT not in cat:
+            bad.append("uslugi.catalog.js differs from BASE_SHA and is not the M6 realtor setup catalog")
+    # A chrome rebuild rewrites only the build id. The page body must stay the BASE page.
+    if _norm_build(src.get("spasibo/index.html", b"")) != _norm_build(ref_file("spasibo/index.html")):
+        bad.append("spasibo/index.html differs from BASE_SHA")
     s_js = src.get("assets/spasibo.js", b"")
     if s_js != ref_file("assets/spasibo.js") and blob_sha(s_js) != SPASIBO_EA55966_BLOB:
         bad.append("assets/spasibo.js is neither the BASE_SHA body nor the blob of ea55966 (DKP p. 1, 03.12)")
@@ -1599,8 +1638,11 @@ def s14(src: dict[str, bytes], ref_file=base_file) -> list[str]:
     bh, rh = ref_file("rieltor/index.html"), src.get("rieltor/index.html", b"")
     if rh.count(mb) != 1 or rh.count(me) != 1:
         bad.append("rieltor/index.html: the USLUGI markers are missing")
-    elif rh[rh.index(mb):rh.index(me) + len(me)] != bh[bh.index(mb):bh.index(me) + len(me)]:
-        bad.append("the USLUGI block of rieltor/index.html differs from BASE_SHA")
+    else:
+        block = rh[rh.index(mb):rh.index(me) + len(me)]
+        base_block = bh[bh.index(mb):bh.index(me) + len(me)]
+        if block != base_block and (CATALOG_SHA.encode() not in block or M6_BOT not in block):
+            bad.append("the USLUGI block of rieltor/index.html differs from BASE_SHA and is not the M6 block")
     return bad
 
 
