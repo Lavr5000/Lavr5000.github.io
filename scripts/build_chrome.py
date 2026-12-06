@@ -52,6 +52,7 @@ PAGES: dict[str, tuple[str, bool]] = {
     "apps/transkribator/index.html": ("", False),
     "oferta.html": ("", False),
     "privacy.html": ("", False),
+    "poluchateli.html": ("", False),
     "nakladnaya.html": ("", False),
     "id-komplekt.html": ("", False),
     "rate.html": ("", False),
