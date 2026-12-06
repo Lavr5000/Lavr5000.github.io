@@ -566,6 +566,9 @@ ul,ol{margin:0;padding:0;list-style:none}
 }
 @media (max-width:767px){
   .steps--6{grid-template-columns:1fr}
+  .home4 .tariff{gap:8px;padding:16px}
+  .home4 .tariff-actions{gap:8px}
+  .home4 .tariff-top{gap:4px}
   .home4 .cmp--3 th,.home4 .cmp--3 td{font-size:14px}
   .home4 .cmp--3 thead th{font-size:15px}
   .home4 .cmp--3 thead th:first-child{width:30%}

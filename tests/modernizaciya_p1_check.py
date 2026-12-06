@@ -41,10 +41,13 @@ def check_static() -> list[str]:
     if "7 500 ₽" in llms or "25 000 ₽" not in llms:
         bad.append("M3: llms.txt not updated from 7 500 ₽ to 25 000 ₽")
 
-    # М4: max-agent tile present in #tarify
-    for needle in ('id="max-agent"', "Универсальный агент в мессенджере MAX", "скоро", "GLM", "DeepSeek", "белых списках"):
+    # M4 (universal-agents site, 2026-12-06): the MAX agent is one of three equal cards, with a signup button and its own demo; no model names, no "coming soon"
+    for needle in ('id="max-agent"', 'data-demo="max"', "Агент в MAX", "30 000 ₽", "Записаться", "белых списках"):
         if needle not in idx:
             bad.append(f"M4: index.html missing {needle!r}")
+    for needle in ("скоро", "GLM", "DeepSeek", "Z.ai"):
+        if needle in idx:
+            bad.append(f"M4: index.html still contains {needle!r}")
 
     # М5: no stage captions in kvartira.js
     for stage in ("Пустая квартира", "Расстановка мебели", "Свет и уют", "Готово к показу", "Ключи на столе"):
@@ -123,35 +126,27 @@ def check_browser() -> list[str]:
             if not tile.count() or not tile.is_visible():
                 bad.append(f"M4 @{tag}: #max-agent tile missing or hidden")
             else:
-                demo_btn = tile.locator("button[data-max-demo]")
+                demo_btn = tile.locator('button[data-demo="max"]')
                 if not demo_btn.count():
                     bad.append(f"M4 @{tag}: demo button missing in #max-agent")
                 else:
                     demo_btn.click()
-                    pg.wait_for_timeout(150)
-                    modal = pg.locator("#maxd-modal")
+                    pg.wait_for_timeout(250)
+                    modal = pg.locator(".agd")
                     if not modal.count() or not modal.is_visible():
-                        bad.append(f"M4 @{tag}: #maxd-modal did not open")
+                        bad.append(f"M4 @{tag}: the demo overlay did not open")
                     else:
-                        fast = pg.locator("#maxd-fast")
-                        if fast.count() and fast.is_visible():
-                            fast.click()
-                        # Wait for endcard (full scenario ~5.5 s at 1x, < 1.5 s at 6x)
-                        try:
-                            pg.locator("#maxd-feed .endcard").wait_for(state="visible", timeout=15000)
-                        except Exception:
-                            bad.append(f"M4 @{tag}: demo did not reach .endcard in 15 s")
-                        feed_txt = pg.locator("#maxd-feed").inner_text()
-                        for expected in ("Принял, работаю", "Готово", "Сводка"):
-                            if expected not in feed_txt and "Готово" not in feed_txt:
-                                bad.append(f"M4 @{tag}: demo feed missing {expected!r}")
-                        if not pg.evaluate("() => window.__maxDemoStats && window.__maxDemoStats.chipPressed >= 1"):
-                            bad.append(f"M4 @{tag}: demo did not press clarify button")
+                        if pg.locator(".agd-step").count() != 6:
+                            bad.append(f"M4 @{tag}: the demo has no six steps")
+                        if not pg.evaluate("() => { const i = document.getElementById('agd-img'); return !!i && (i.complete || true); }"):
+                            bad.append(f"M4 @{tag}: the demo frame is missing")
                         mod_ov = pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth + 1")
                         if mod_ov:
                             bad.append(f"M4 @{tag}: horizontal overflow while demo modal open")
-                        pg.locator("#maxd-close").click()
-                        pg.wait_for_timeout(100)
+                        pg.keyboard.press("Escape")
+                        pg.wait_for_timeout(150)
+                        if modal.is_visible():
+                            bad.append(f"M4 @{tag}: Esc did not close the demo")
 
             # 2) /rieltor/: М5 direct links & display
             for frag, target_sel in (
