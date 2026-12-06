@@ -1615,7 +1615,18 @@ _BUILD_Q = re.compile(br"\?v=[0-9a-f]{12}")
 _BUILD_META = re.compile(br'<meta name="build" content="[0-9a-f]{12}" />')
 
 
+# Universal-agents site stream (2026-12-06): the shared footer text and the voice of the order page («мы» instead of «я») change
+# the BASE page in exactly these two places; the old and the new wording are both put to one form before the compare.
+_VOICE_PAIRS = (
+    ("Если не напишете, свяжусь с вами сам".encode(), "Если не напишете, мы сами свяжемся с вами".encode()),
+    ("Настройка рабочего помощника на компьютере и телефоне. Сервисы для строительных документов.".encode(),
+     "Помощник-агент на компьютере, телефоне и в мессенджере MAX. Отдельный раздел: сервисы для документов стройки.".encode()),
+)
+
+
 def _norm_build(data: bytes) -> bytes:
+    for old, new in _VOICE_PAIRS:
+        data = data.replace(old, new)
     return _BUILD_META.sub(b'<meta name="build" content="BUILD" />', _BUILD_Q.sub(b"?v=BUILD", data))
 
 
