@@ -52,6 +52,7 @@ PAGES: dict[str, tuple[str, bool]] = {
     "apps/transkribator/index.html": ("", False),
     "oferta.html": ("", False),
     "privacy.html": ("", False),
+    "soglasie-dostup.html": ("", False),
     "nakladnaya.html": ("", False),
     "id-komplekt.html": ("", False),
     "rate.html": ("", False),
@@ -112,7 +113,7 @@ def footer() -> str:
   <div class="chrome-foot-in">
     <div class="chrome-foot-about">
       <p class="chrome-foot-name">AI Vibes</p>
-      <p>Настройка рабочего помощника на компьютере и телефоне. Сервисы для строительных документов.</p>
+      <p>Помощник-агент на компьютере, телефоне и в мессенджере MAX. Отдельный раздел: сервисы для документов стройки.</p>
     </div>
     <div>
       <p class="chrome-foot-h">Разделы</p>
@@ -146,7 +147,7 @@ def dialogs() -> str:
     <p class="dlg-kicker">Заявка</p>
     <h2 id="order-title">Напишите, договоримся о времени</h2>
     <div class="dlg-item"><strong id="order-service"></strong><span id="order-price"></span></div>
-    <p>Напишите в MAX, Telegram или на почту: отвечу, уточню задачу и пришлю счёт или ссылку на оплату.</p>
+    <p>Напишите в MAX, Telegram или на почту: уточним задачу и пришлём счёт или ссылку на оплату.</p>
     <div class="dlg-channels">
       <a class="btn-pay" id="order-max" href="{MAX_PERSONAL}" target="_blank" rel="noopener">Написать в MAX</a>
       <a class="btn-line" id="order-tg" href="{TG_PERSONAL}" target="_blank" rel="noopener">Написать в Telegram</a>
@@ -168,7 +169,7 @@ def dialogs() -> str:
         </label>
         <label for="pay-contact">Телефон или ник в мессенджере
           <input class="ym-disable-keys" id="pay-contact" name="contact" type="text" autocomplete="tel" maxlength="80" required />
-          <span class="dlg-hint">По нему свяжусь, чтобы договориться о времени настройки.</span>
+          <span class="dlg-hint">По нему мы свяжемся, чтобы договориться о времени настройки.</span>
         </label>
         <input class="dlg-trap" id="pay-site" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" />
         <label class="dlg-consent" for="pay-consent">
@@ -182,6 +183,11 @@ def dialogs() -> str:
           <input id="pay-consent-pd" name="consent_pd" type="checkbox" />
           <span id="pay-consent-pd-text-setup-start">Даю согласие на обработку моих персональных данных — адреса электронной почты, контакта для связи, идентификатора чата в MAX и сведений о моём компьютере, полученных при проверке, — для оформления и исполнения заказа, отправки кассового чека, письма со ссылкой на подключение и связи со мной по этому заказу, как описано в <a href="/privacy.html" target="_blank" rel="noopener">политике конфиденциальности</a>. Я знаю, что тексты моих задач помощник передаёт на обработку модели зарубежного поставщика, а раз в сутки исполнителю отправляются только числа расхода (количество токенов и запросов) без текстов и файлов. Согласие действует до достижения целей обработки; я могу отозвать его, написав исполнителю на адрес из политики конфиденциальности.</span>
         </label>
+        <!-- remote access: the third paragraph of legal/consent-v3.txt (text waits for the owner's «да», see exec/F-NOTES.md); the text lives on /soglasie-dostup.html -->
+        <label class="dlg-consent" for="pay-consent-rd" data-consent-for="setup-start" hidden>
+          <input id="pay-consent-rd" name="consent_remote" type="checkbox" />
+          <span id="pay-consent-rd-text-setup-start">Даю согласие на удалённый доступ исполнителя и её программы-помощника к моему компьютеру для установки и настройки помощника на условиях <a href="/soglasie-dostup.html" target="_blank" rel="noopener">отдельного документа</a>: после сдачи доступ закрывается, а отозвать его я могу в любой момент.</span>
+        </label>
         <button class="btn-pay" id="pay-submit" type="submit">Перейти к оплате</button>
         <p class="dlg-status" id="pay-status" data-state="idle" role="status" aria-live="polite"></p>
         <p class="dlg-note">Оплата проходит на странице Т-Банка, картой или через СБП. Чек придёт на почту.
@@ -190,6 +196,13 @@ def dialogs() -> str:
           <a href="mailto:{MAIL}">{MAIL}</a>.</p>
       </div>
     </form>
+    <div id="pay-done" hidden>
+      <h3 class="dlg-done-title" id="pay-done-title">Заказ оформлен</h3>
+      <p>Номер заказа: <b id="done-number"></b>. Откройте бота в MAX и нажмите «Начать»: он проведёт вас по настройке.</p>
+      <p><a class="btn-pay" id="done-link" href="https://max.ru/" target="_blank" rel="noopener" hidden>Открыть бота в MAX</a></p>
+      <p id="done-code-wrap" hidden>Если ссылка не открылась, найдите бота в MAX, нажмите «Начать» и отправьте ему этот код: <b id="done-code"></b></p>
+      <p><button class="btn-line" id="done-close" type="button">Закрыть</button></p>
+    </div>
   </div>
 </dialog>"""
 

@@ -28,7 +28,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 SITE = "https://ai-vibes.ru"
-PERSON_NAME = "Денис Лавров"
+SELLER_NOTE = "Услуги оказывает ИП Лаврова Ю.Н."  # as in the footer; legalName/taxID stay unpublished (FORBIDDEN_KEYS of tests/seo_files_check.py)
+CHANNELS = ("https://max.ru/channel_ai_vibes", "https://t.me/ai_vibes_coding_ru")  # sameAs: the project channels, not personal accounts
 SKIP_DIRS = {".git", "node_modules", "tests", "docs", "idm", "scripts", "out", ".next"}
 TITLE_ONLY: set[str] = set()  # page summary omitted from llms.txt by policy (empty set is fine)
 CONTACT_PREFIXES = ("https://max.ru/", "https://t.me/lavr5000", "mailto:")
@@ -207,12 +208,10 @@ def build(root: Path) -> tuple[dict, list[str], list[str]]:
         L.append(f"- [{doc.title}]({loc})" + (f": {desc}" if desc else ""))
     out["llms.txt"] = "\n".join(L) + "\n"
 
-    org = {"@type": "Organization", "@id": f"{SITE}/#org", "name": site_name, "url": f"{SITE}/",
-           "email": email, "member": {"@id": f"{SITE}/#person"}}
-    person = {"@type": "Person", "@id": f"{SITE}/#person", "name": PERSON_NAME, "url": f"{SITE}/#author",
-              "sameAs": [h for h, _ in cts if not h.startswith("mailto:")]}
+    org = {"@type": "Organization", "@id": f"{SITE}/#org", "name": site_name, "description": SELLER_NOTE,
+           "url": f"{SITE}/", "email": email, "sameAs": list(CHANNELS)}
     website = {"@type": "WebSite", "@id": f"{SITE}/#website", "name": site_name, "url": f"{SITE}/", "inLanguage": "ru"}
-    graphs = {"index.html": [website, org, person]}
+    graphs = {"index.html": [website, org]}
     for name, price, url in tariffs:
         graphs["index.html"].append(
             {"@type": "Service", "@id": url, "name": norm(name), "url": url, "provider": {"@id": f"{SITE}/#org"},

@@ -85,6 +85,7 @@ CARD_SHELL = """<!doctype html>
   h1 .em{color:var(--brass-2)}
 
   .plates{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .plates-3{grid-template-columns:1fr 1fr 1fr}
   .plate{
     border:1px solid var(--line);border-radius:4px;padding:18px 22px 20px;
     background:linear-gradient(160deg,var(--wine) 0%,rgba(24,12,17,.72) 100%);
@@ -115,18 +116,22 @@ CARD_SHELL = """<!doctype html>
 # в превью документов их нет намеренно, иначе картинка устаревает вместе с прайсом.
 BODIES = {
     "setup": """<div>
-    <div class="eyebrow"><s></s>Внедрение AI в ваш рабочий день</div>
-    <h1>Ставлю AI на ваш компьютер и довожу до <span class="em">рабочего состояния</span></h1>
+    <div class="eyebrow"><s></s>Помощник-агент для работы</div>
+    <h1>Помощник, который сам доводит задачу <span class="em">до результата</span></h1>
   </div>
 
-  <div class="plates">
+  <div class="plates plates-3">
     <div class="plate">
-      <div class="plate-top"><span class="plate-no">Услуга 01</span><span class="plate-price">15 000 ₽</span></div>
-      <div class="plate-title">Claude Code на рабочем месте</div>
+      <div class="plate-top"><span class="plate-no">Вариант 01</span><span class="plate-price">25 000 ₽</span></div>
+      <div class="plate-title">Старт</div>
     </div>
     <div class="plate">
-      <div class="plate-top"><span class="plate-no">Услуга 02</span><span class="plate-price">15 000 ₽</span></div>
-      <div class="plate-title">Hermes Agent: ноутбук + телефон</div>
+      <div class="plate-top"><span class="plate-no">Вариант 02</span><span class="plate-price">30 000 ₽</span></div>
+      <div class="plate-title">Агент в MAX</div>
+    </div>
+    <div class="plate">
+      <div class="plate-top"><span class="plate-no">Вариант 03</span><span class="plate-price">45 000 ₽</span></div>
+      <div class="plate-title">VIP</div>
     </div>
   </div>""",
     "docs": """<div>
@@ -186,12 +191,15 @@ def render(kind: str) -> bytes:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--only", choices=sorted(OUTS), help="render one card only (the other keeps its bytes)")
     ap.add_argument("--check", action="store_true",
                     help="не писать файл; сравнить размеры и вернуть 1 при расхождении")
     args = ap.parse_args()
 
     rc = 0
     for kind, out in OUTS.items():
+        if args.only and kind != args.only:
+            continue
         data = render(kind)
         if args.check:
             # Байтовое равенство JPEG между машинами не гарантировано (версия Chromium,

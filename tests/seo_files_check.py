@@ -12,7 +12,7 @@ Offline, stdlib only. Checks over the repository (or DIR):
   d. every price in roubles, every label and every explanation of llms.txt is found word for word
      in the pages;
   e. index.html carries exactly one generated JSON-LD block, the JSON parses; it has WebSite + Organization +
-     Person (Person.url = https://ai-vibes.ru/#author) and exactly one Service/Offer per tariff `a[data-pay]`
+     no Person (the site speaks as the seller, IE Lavrova; universal-agents F1) and exactly one Service/Offer per tariff `a[data-pay]`
      inside a tariff card (name = data-order, price = digits of data-price-label, url = /#<id of the card>:
      #service-5, #vip, #service-rieltor - at least 3). IA step: the tariffs moved from /services/ to the home page;
      services/index.html and about.html are redirect pages: canonical of the home page, no noindex, listed in
@@ -274,11 +274,11 @@ def check_jsonld(rel: str, raw: str) -> list[str]:
     graph = data.get("@graph", [])
     types = [n.get("@type") for n in graph]
     if rel == "index.html":
-        if sorted(t for t in types if t != "Service") != ["Organization", "Person", "WebSite"]:
-            bad.append(f"{rel}: expected WebSite, Organization, Person besides the Services; got {types}")
+        if sorted(t for t in types if t != "Service") != ["Organization", "WebSite"]:
+            bad.append(f"{rel}: expected WebSite and Organization besides the Services (no Person); got {types}")
         for n in graph:
-            if n.get("@type") == "Person" and n.get("url") != f"{SITE}/#author":
-                bad.append(f"{rel}: Person.url must be {SITE}/#author, got {n.get('url')!r}")
+            if n.get("@type") == "Organization" and "ИП Лаврова" not in str(n.get("description", "")):
+                bad.append(f"{rel}: Organization.description must name the seller (ИП Лаврова), got {n.get('description')!r}")
         want = expected_tariffs(raw)
         got = [(n.get("name"), (n.get("offers") or {}).get("price"), n.get("url"))
                for n in graph if n.get("@type") == "Service"]
