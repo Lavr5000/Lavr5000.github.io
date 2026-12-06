@@ -578,6 +578,8 @@ class Gate:
                     pg.check("#pay-consent")
                     if pg.locator("#pay-consent-pd").count() and pg.locator("#pay-consent-pd").is_visible():
                         pg.check("#pay-consent-pd")
+                    if pg.locator("#pay-consent-rd").count() and pg.locator("#pay-consent-rd").is_visible():
+                        pg.check("#pay-consent-rd")
                     pg.click("#pay-submit")
                     pg.wait_for_timeout(1500)
                     rec["body"] = bodies[-1] if bodies else None

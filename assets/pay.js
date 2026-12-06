@@ -18,11 +18,26 @@
     if (TMR && TMR.isNoAnswer(e)) return TMR.noAnswerMessage({ manual: true });
     return FAIL_TEXT;
   };
+  /* test link: /?product=<id>&tp=<token> (the link of the bot and of the owner's checks). The token is read once and kept in memory only;
+   * it opens the order dialog of ITS product even when the product is closed for payment (held), and goes to the backend as test_token.
+   * An invalid token is an explicit error, never a silent fall back to the catalog price. */
+  var query = new URLSearchParams(window.location.search);
+  var linkProduct = (query.get('product') || '').replace(/[^a-z0-9-]/g, '').slice(0, 40);
+  var testToken = (query.get('tp') || '').replace(/[^A-Za-z0-9._~-]/g, '').slice(0, 200);
+  if (testToken || query.has('tp')) {
+    try {
+      query.delete('tp');
+      var rest = query.toString();
+      window.history.replaceState(null, '', window.location.pathname + (rest ? '?' + rest : '') + window.location.hash);
+    } catch (e) { /* the address bar is optional */ }
+  }
   var buttons = Array.prototype.slice.call(document.querySelectorAll('a[data-pay]'));
   var requests = Array.prototype.slice.call(document.querySelectorAll('a[data-request]'));
   if (!buttons.length && !requests.length) return;
 
   var storeKey = function (id) { return 'av-pay:' + id; };
+  /* the saved idempotency key of a test order is separate from the one of an ordinary order of the same product */
+  var slot = function (b) { return b.dataset.serviceId + (isTest(b) ? ':test' : ''); };
   var load = function (id) {
     try { return JSON.parse(sessionStorage.getItem(storeKey(id)) || 'null'); } catch (e) { return null; }
   };
@@ -40,25 +55,40 @@
   /* Услуги, по которым эта версия сайта НЕ создаёт платёж ни при каких настройках (запрет в коде, не в конфиге).
    * VIP 45 000 ₽: оплата откроется отдельным решением — тогда id убирают отсюда и из heldServices. */
   var NEVER_PAY = ['setup-vip'];
+  var SAFE_LINK = /^https:\/\/max\.ru\/[A-Za-z0-9_.\/?=&%-]+$/;
   var inList = function (list, id) { return (list || []).indexOf(id) !== -1; };
   /* оплата включена для кнопки, если включена в целом, услуга не придержана (cfg.heldServices) и не запрещена */
   var payOn = function (b) {
     var id = b.dataset.serviceId;
     return !!cfg.enabled && !inList(cfg.heldServices, id) && !inList(NEVER_PAY, id);
   };
+  /* the test link opens the dialog of its own product, held or not; the never-pay ban stays */
+  var testOn = function (b) {
+    var id = b.dataset.serviceId;
+    return !!cfg.enabled && !!testToken && id === linkProduct && !inList(NEVER_PAY, id);
+  };
+  var dialogOn = function (b) { return payOn(b) || testOn(b); };
+  var isTest = function (b) { return !!b && testOn(b); };
   var consentVersionOf = function (id) {
     return (cfg.consentVersions && cfg.consentVersions[id]) || cfg.consentVersion;
   };
   /* отдельная галочка ПДн: обязательна, когда её блок показан для текущей услуги ([data-consent-for] без hidden) */
-  var pdOk = function () {
-    var pd = $('pay-consent-pd');
-    var box = pd && pd.closest ? pd.closest('[data-consent-for]') : null;
-    if (!pd || !box || !current || box.getAttribute('data-consent-for') !== current.dataset.serviceId) return true;
-    return !!pd.checked;
+  /* the consent texts of a product may be those of another one: cfg.consentAlias {"setup-max-agent": "setup-start"} */
+  var textId = function (id) { return (cfg.consentAlias && cfg.consentAlias[id]) || id; };
+  var mine = function (el, id) { return el.getAttribute('data-consent-for') === textId(id); };
+  var boxOk = function (inputId) {
+    var inp = $(inputId);
+    var box = inp && inp.closest ? inp.closest('[data-consent-for]') : null;
+    if (!inp || !box || !current || !mine(box, current.dataset.serviceId)) return true;
+    return !!inp.checked;
   };
+  var pdOk = function () { return boxOk('pay-consent-pd'); };
+  /* the separate tick for remote access to the computer (soglasie-dostup.html) */
+  var rdOk = function () { return boxOk('pay-consent-rd'); };
 
   buttons.forEach(function (b) {
-    if (!payOn(b)) b.textContent = 'Заказать за ' + b.dataset.priceLabel;
+    /* a button with data-signup keeps its own label «Записаться» */
+    if (!payOn(b) && !b.hasAttribute('data-signup')) b.textContent = 'Заказать за ' + b.dataset.priceLabel;
   });
 
   /* ---------- окно заявки сообщением ---------- */
@@ -67,8 +97,9 @@
     if (!orderDlg || !orderDlg.showModal) return false;
     $('order-service').textContent = b.dataset.order;
     $('order-price').textContent = b.dataset.priceLabel;
+    var verb = b.hasAttribute('data-signup') ? 'записаться на' : 'заказать';
     $('order-mail').href = 'mailto:' + MAIL + '?subject=' + encodeURIComponent('Заявка: ' + b.dataset.order) +
-      '&body=' + encodeURIComponent('Здравствуйте! Хочу заказать: ' + b.dataset.order + ' (' + b.dataset.priceLabel + ').');
+      '&body=' + encodeURIComponent('Здравствуйте! Хочу ' + verb + ': ' + b.dataset.order + ' (' + b.dataset.priceLabel + ').');
     orderDlg.showModal();
     return true;
   };
@@ -79,18 +110,36 @@
   var setStatus = function (state, text) { status.dataset.state = state; status.textContent = text || ''; };
   var setBusy = function (on) { busy = on; submit.disabled = on; };
 
+  /* kopecks -> «100 ₽» */
+  var rub = function (kop) {
+    var n = Number(kop);
+    return (n / 100).toLocaleString('ru-RU', { maximumFractionDigits: 2 }).replace(/[\u00a0\u202f]/g, ' ') + ' ₽';
+  };
+  var panel = function (name) {
+    var f = $('pay-form'), d = $('pay-done');
+    if (f) f.hidden = name !== 'form';
+    if (d) d.hidden = name !== 'done';
+  };
+
   var openPay = function (b, fresh) {
     if (!payDlg || !payDlg.showModal || !form) return false;
     current = b;
+    panel('form');
     $('pay-service').textContent = b.dataset.order;
-    $('pay-price').textContent = b.dataset.priceLabel;
-    submit.textContent = 'Перейти к оплате ' + b.dataset.priceLabel;
+    if (isTest(b)) {
+      /* the sum of a test order comes from the backend answer, not from the markup */
+      $('pay-price').textContent = 'по тестовой ссылке';
+      submit.textContent = 'Оформить заказ';
+    } else {
+      $('pay-price').textContent = b.dataset.priceLabel;
+      submit.textContent = 'Перейти к оплате ' + b.dataset.priceLabel;
+    }
     /* у услуги может быть свой текст согласия и своя версия: [data-consent-for="<id>"] + cfg.consentVersions */
     var own = null;
     Array.prototype.forEach.call(document.querySelectorAll('[data-consent-for]'), function (el) {
-      var mine = el.getAttribute('data-consent-for') === b.dataset.serviceId;
-      el.hidden = !mine;
-      if (mine) own = el;
+      var is = mine(el, b.dataset.serviceId);
+      el.hidden = !is;
+      if (is) own = el;
     });
     var t1 = $('pay-consent-text');
     if (t1) t1.hidden = !!own;
@@ -98,11 +147,11 @@
     var rl = b.dataset.consent === 'rieltor';
     var t2 = $('pay-consent-text-rieltor');
     if (rl && t2) t2.hidden = false; /* показан и общим переключателем [data-consent-for] */
-    var saved = load(b.dataset.serviceId);
+    var saved = load(slot(b));
     if (saved) {
       if (saved.email && !$('pay-email').value) $('pay-email').value = saved.email;
       if (saved.contact && !$('pay-contact').value) $('pay-contact').value = saved.contact;
-      if (fresh) { saved.key = ''; save(b.dataset.serviceId, saved); }
+      if (fresh) { saved.key = ''; save(slot(b), saved); }
     }
     setStatus('idle', ''); setBusy(false);
     openedAt = Date.now();
@@ -135,35 +184,72 @@
     });
   };
 
+  /* screen «Заказ оформлен» (no payment): the link to the bot and the code as on the page «Спасибо» */
+  var showDone = function (b) {
+    panel('done');
+    var link = $('done-link'), code = $('done-code'), wrap = $('done-code-wrap');
+    var url = typeof b.bot_link === 'string' ? b.bot_link : b.link;   /* bot_link: the answer of the backend; link: the field of the handoff page */
+    var ok = typeof url === 'string' && SAFE_LINK.test(url);
+    if (link) { link.hidden = !ok; if (ok) link.href = url; }
+    var hasCode = typeof b.code === 'string' && /^[A-Z2-9 -]{12,20}$/.test(b.code);
+    if (wrap) wrap.hidden = !hasCode;
+    if (code) code.textContent = hasCode ? b.code : '';
+    var num = $('done-number');
+    if (num) num.textContent = typeof b.order_number === 'string' && /^AV-[0-9A-F]{8}$/.test(b.order_number) ? b.order_number : '';
+    var dlgClose = $('done-close');
+    if (dlgClose) dlgClose.focus();
+  };
+
   var send = function (retried) {
     var id = current.dataset.serviceId;
-    /* ещё одна страховка к payOn: запрещённая или придержанная услуга заказ не создаёт */
-    if (!payOn(current)) return Promise.reject(new Error('service is not open for payment'));
+    /* ещё одна страховка к payOn: запрещённая или придержанная услуга заказ не создаёт (кроме своей тестовой ссылки) */
+    if (!dialogOn(current)) return Promise.reject(new Error('service is not open for payment'));
     /* услуге с отдельной версией согласия нужен и отдельный текст на странице */
-    if (consentVersionOf(id) !== cfg.consentVersion && !document.querySelector('[data-consent-for="' + id + '"]')) return Promise.reject(new Error('consent text missing'));
+    if (consentVersionOf(id) !== cfg.consentVersion && !document.querySelector('[data-consent-for="' + textId(id) + '"]')) return Promise.reject(new Error('consent text missing'));
     if (!pdOk()) return Promise.reject(new Error('personal data consent missing'));
+    if (!rdOk()) return Promise.reject(new Error('remote access consent missing'));
     var email = $('pay-email').value.trim(), contact = $('pay-contact').value.trim();
-    var saved = load(id) || {};
+    var test = isTest(current);
+    var sl = slot(current);
+    var saved = load(sl) || {};
     var same = saved.email === email && saved.contact === contact && saved.key;
     var key = same ? saved.key : uuid();
-    save(id, { key: key, email: email, contact: contact, ts: Date.now() });
+    save(sl, { key: key, email: email, contact: contact, ts: Date.now() });
     var payload = { product: id, email: email, contact: contact, consent_version: current.dataset.consentVersion || consentVersionOf(id), website: $('pay-site').value };
+    /* the backend reads the token from `tp` (webintake/app.py); the plan names the field test_token: both are sent until the two agree */
+    if (test) { payload.tp = testToken; payload.test_token = testToken; }
     return request(payload, key).then(function (res) {
       /* устаревшая ссылка — новый заказ; уже оплаченный заказ (order_already_paid) повторять нельзя */
       if (res.status === 409 && (res.body || {}).error_code === 'payment_link_expired' && !retried) {
-        save(id, { key: '', email: email, contact: contact, ts: Date.now() });
+        save(sl, { key: '', email: email, contact: contact, ts: Date.now() });
         return send(true);
       }
       var b = res.body || {};
+      /* test link: a refused token is an explicit error, the catalog price is never substituted */
+      if (test && res.status >= 400 && res.status < 500 && (b.error_code === 'bad_test_token' || res.status === 403 || res.status === 422)) {
+        var bad = new Error('bad_test_token');
+        bad.badToken = true;
+        throw bad;
+      }
+      /* an order without payment (the «comp» token): the order screen with the same bot link as after a payment */
+      if (test && res.status === 200 && !b.payment_url && (b.payment_required === false || b.comp === true || Number(b.amount) === 0)) {
+        showDone(b);
+        return;
+      }
       if (res.status !== 200 || !b.payment_url) {
         /* the answer stays with the error: failText() recognises the 429 by it */
         var miss = new Error('order ' + res.status);
         miss.res = res;
         throw miss;
       }
-      if (String(b.amount) !== String(current.dataset.amount)) throw new Error('amount mismatch');
+      if (test) {
+        /* the sum comes from the answer: a whole number of kopecks, positive, not above the catalog price */
+        var kop = Number(b.amount);
+        if (!(kop > 0 && Math.floor(kop) === kop && kop <= Number(current.dataset.amount))) throw new Error('amount mismatch');
+        $('pay-price').textContent = rub(kop);
+      } else if (String(b.amount) !== String(current.dataset.amount)) throw new Error('amount mismatch');
       if (!hostAllowed(b.payment_url)) throw new Error('host not allowed');
-      setStatus('redirect', 'Открываю страницу оплаты Т-Банка…');
+      setStatus('redirect', 'Открываем страницу оплаты Т-Банка…');
       window.location.assign(b.payment_url);
     });
   };
@@ -174,14 +260,21 @@
       if (busy || !current) return;
       var email = $('pay-email').value.trim(), contact = $('pay-contact').value.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setStatus('error', 'Укажите почту — на неё придёт кассовый чек.'); $('pay-email').focus(); return; }
-      if (contact.length < 3) { setStatus('error', 'Укажите телефон или ник в мессенджере — по нему свяжусь с вами.'); $('pay-contact').focus(); return; }
+      if (contact.length < 3) { setStatus('error', 'Укажите телефон или ник в мессенджере — по нему мы свяжемся с вами.'); $('pay-contact').focus(); return; }
       if (!$('pay-consent').checked) { setStatus('error', 'Отметьте согласие с офертой и политикой.'); $('pay-consent').focus(); return; }
       /* у услуги может быть отдельная обязательная галочка согласия на обработку персональных данных (152-ФЗ: отдельно от оферты) */
       if (!pdOk()) { setStatus('error', 'Отметьте согласие на обработку персональных данных.'); $('pay-consent-pd').focus(); return; }
+      if (!rdOk()) { setStatus('error', 'Отметьте согласие на удалённый доступ к компьютеру.'); $('pay-consent-rd').focus(); return; }
       /* ловушка: заполнена сразу после открытия — тихий отказ; автозаполнение позже её не трогает */
       if ($('pay-site').value && Date.now() - openedAt < 2000) { setStatus('error', FAIL_TEXT); return; }
-      setBusy(true); setStatus('busy', 'Создаю заказ…');
-      send(false).catch(function (e) { setBusy(false); setStatus('error', failText(e)); });
+      setBusy(true); setStatus('busy', 'Создаём заказ…');
+      send(false).then(function () {
+        /* an order without payment ends on the order screen: the form can be used again */
+        if ($('pay-done') && !$('pay-done').hidden) { setBusy(false); setStatus('idle', ''); }
+      }).catch(function (e) {
+        setBusy(false);
+        setStatus('error', e && e.badToken ? 'Тестовая ссылка недействительна: она уже использована, просрочена или выдана на другой продукт. Запросите новую.' : failText(e));
+      });
     });
   }
 
@@ -192,10 +285,21 @@
 
   buttons.forEach(function (b) {
     b.addEventListener('click', function (e) {
-      var opened = payOn(b) ? openPay(b, false) : openOrder(b);
+      var opened = dialogOn(b) ? openPay(b, false) : openOrder(b);
       if (opened) e.preventDefault();
     });
   });
+
+  /* deep link /?product=<id>: the dialog of that product opens at once (links from the bot); a closed product shows its request dialog */
+  var deepLink = function () {
+    if (!linkProduct) return;
+    var btn = document.querySelector('#tarify a[data-pay][data-service-id="' + linkProduct + '"]') ||
+      document.querySelector('a[data-pay][data-service-id="' + linkProduct + '"]');
+    if (!btn) return;
+    if (dialogOn(btn)) openPay(btn, false); else openOrder(btn);
+  };
+  var doneClose = $('done-close');
+  if (doneClose) doneClose.addEventListener('click', function () { if (payDlg && payDlg.close) payDlg.close(); });
 
   /* возврат кнопкой «назад» со страницы банка: снять блокировку */
   window.addEventListener('pageshow', function () { if (form) { setBusy(false); setStatus('idle', ''); } });
@@ -209,4 +313,5 @@
       if (btn && payOn(btn)) openPay(btn, true);
     }
   } catch (e) { /* storage is optional */ }
+  deepLink();
 })();
