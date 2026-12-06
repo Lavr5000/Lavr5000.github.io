@@ -64,7 +64,7 @@ def mock_api(page) -> None:
                 return route.fulfill(status=200, headers=cors, content_type="application/json", body=json.dumps(
                     {"order_id": "3f2a9c1b-7d4e-4a1b-9c2d-5e6f7a8b9c0d", "order_number": "AV-3F2A9C1B", "payment_required": False, "test": True,
                      "amount": 0, "bot_link": BOT, "bot_name": "Помощник: подключение", "code": CODE}))
-            amount = state["amount"] if (body.get("tp") or body.get("test_token")) else {"setup-start": 2500000, "setup-max-agent": 3000000, "setup-vip": 4500000}.get(body.get("product"), 0)
+            amount = state["amount"] if body.get("tp") else {"setup-start": 2500000, "setup-max-agent": 3000000, "setup-vip": 4500000}.get(body.get("product"), 0)
             return route.fulfill(status=200, headers=cors, content_type="application/json", body=json.dumps({"payment_url": BANK, "amount": amount, "order_number": "AV-3F2A9C1B"}))
         return route.fulfill(status=404, headers=cors, content_type="application/json", body="{}")
 
@@ -230,7 +230,7 @@ def main() -> int:
         chk("start: all ticks -> one request and the way to the bank", len(state["posts"]) == 1 and state["bank_hits"] >= 1, f"posts={len(state['posts'])} bank={state['bank_hits']}")
         if state["posts"]:
             b = state["posts"][0]
-            chk("start: the order carries the product, the consent version and no test token", b.get("product") == "setup-start" and b.get("consent_version") == "setup-v4-2026-12" and "tp" not in b and "test_token" not in b, json.dumps({k: b[k] for k in ("product", "consent_version") if k in b}))
+            chk("start: the order carries the product, the consent version and no test token", b.get("product") == "setup-start" and b.get("consent_version") == "setup-v4-2026-12" and "tp" not in b , json.dumps({k: b[k] for k in ("product", "consent_version") if k in b}))
         ctx.close()
 
         # ---- 4. deep link /?product=
@@ -262,7 +262,7 @@ def main() -> int:
             pg.wait_for_url(re.compile(r"securepay\.tinkoff\.ru"), timeout=4000)
         except Exception:
             pass
-        chk("tp price: one request with the token", len(state["posts"]) == 1 and state["posts"][0].get("tp") == "PRICETOKEN12345" and state["posts"][0].get("test_token") == "PRICETOKEN12345", json.dumps(state["posts"])[:200])
+        chk("tp price: one request with the token", len(state["posts"]) == 1 and state["posts"][0].get("tp") == "PRICETOKEN12345", json.dumps(state["posts"])[:200])
         chk("tp price: way to the bank", state["bank_hits"] >= 1, str(state["bank_hits"]))
         ctx.close()
         for kop, shown_expected in ((10000, "100 ₽"), (12300, "123 ₽")):

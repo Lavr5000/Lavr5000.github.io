@@ -51,8 +51,8 @@ CATALOGUE = {"setup-start": 2500000, "setup-max-agent": 3000000, "setup-vip": 45
 ALWAYS_HELD = {"setup-vip", "setup-rieltor", "setup-max-agent"}      # never open for payment in the start/autosale line of branches
 START_CONSENT_VERSION = "setup-v4-2026-12"
 EMAIL, CONTACT = "check@example.com", "+7 900 000-00-00"
-FIXTURE = ROOT / "tests" / "fixtures" / "soglasie-setup-v3.txt"
-CONSENT_PARTS = ("pay-consent-text-setup-start", "pay-consent-pd-text-setup-start")   # joined by a blank line = the fixture
+FIXTURE = ROOT / "tests" / "fixtures" / "soglasie-setup-v4.txt"
+CONSENT_PARTS = ("pay-consent-text-setup-start", "pay-consent-pd-text-setup-start", "pay-consent-rd-text-setup-start")   # joined by a blank line = the fixture
 NUM = "AV-0123ABCD"
 KEY = "ABCDEFGHJKLMNPQRSTUV"
 EXCLUDE_DIRS = {".git", "node_modules", "assets", "docs", "scripts", "tests"}

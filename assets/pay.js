@@ -19,7 +19,7 @@
     return FAIL_TEXT;
   };
   /* test link: /?product=<id>&tp=<token> (the link of the bot and of the owner's checks). The token is read once and kept in memory only;
-   * it opens the order dialog of ITS product even when the product is closed for payment (held), and goes to the backend as test_token.
+   * it opens the order dialog of ITS product even when the product is closed for payment (held), and goes to the backend as `tp`.
    * An invalid token is an explicit error, never a silent fall back to the catalog price. */
   var query = new URLSearchParams(window.location.search);
   var linkProduct = (query.get('product') || '').replace(/[^a-z0-9-]/g, '').slice(0, 40);
@@ -216,8 +216,8 @@
     var key = same ? saved.key : uuid();
     save(sl, { key: key, email: email, contact: contact, ts: Date.now() });
     var payload = { product: id, email: email, contact: contact, consent_version: current.dataset.consentVersion || consentVersionOf(id), website: $('pay-site').value };
-    /* the backend reads the token from `tp` (webintake/app.py); the plan names the field test_token: both are sent until the two agree */
-    if (test) { payload.tp = testToken; payload.test_token = testToken; }
+    /* the backend reads the test token from the field `tp` (webintake/app.py) */
+    if (test) { payload.tp = testToken; }
     return request(payload, key).then(function (res) {
       /* устаревшая ссылка — новый заказ; уже оплаченный заказ (order_already_paid) повторять нельзя */
       if (res.status === 409 && (res.body || {}).error_code === 'payment_link_expired' && !retried) {
