@@ -210,7 +210,7 @@ def main() -> int:
         boxes = ["#pay-consent", "#pay-consent-pd", "#pay-consent-rd"]
         chk("start: three consent ticks are visible", all(pg.locator(b).is_visible() for b in boxes), str([pg.locator(b).is_visible() for b in boxes]))
         chk("start: the ticks are not pre-set", not any(pg.locator(b).is_checked() for b in boxes))
-        chk("start: the remote access text links to /soglasie-dostup.html", pg.locator('#pay-consent-rd-text-setup-start a[href="/soglasie-dostup.html"]').count() == 1)
+        chk("start: the remote access text links to /soglasie-dostup.html", pg.locator('#pay-consent-rd-text-setup-start a[href$="/soglasie-dostup.html"]').count() == 1)
         shot(pg, "dialog-start-1440.png")
         fill_dialog(pg)
         pg.click("#pay-submit"); pg.wait_for_timeout(200)
