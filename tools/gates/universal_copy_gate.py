@@ -13,7 +13,7 @@ The page text is the rendered DOM (Playwright, local server): textContent of <bo
 
 Exempt (by selector or page), every exemption is printed with the number of hits it hides:
   [data-requisites]                              the seller's block in the footer
-  /oferta.html /privacy.html /soglasie-dostup.html  legal texts
+  /oferta.html /privacy.html /soglasie-dostup.html /poluchateli.html  legal texts
   /blog/*                                        decision R-8 of the owner is pending: the blog keeps its author's voice;
                                                  the article «Два клиента, три модели» (blog/dva-klienta-tri-modeli/) is not touched
 Reported, not failing (outside stream F; the findings go to the owner): /apps/transkribator/.
@@ -60,7 +60,7 @@ VERBS = """настраиваю настрою донастраиваю подс
 VOICE_RE = re.compile(r"(?<![А-Яа-яЁё])(?:" + "|".join(sorted(set(PRONOUNS + VERBS), key=len, reverse=True)) + r")(?![А-Яа-яЁё])", re.I)
 
 VOICE_PAGES = ["/", "/spasibo/"]
-EXEMPT_LEGAL = {"/oferta.html", "/privacy.html", "/soglasie-dostup.html"}
+EXEMPT_LEGAL = {"/oferta.html", "/privacy.html", "/soglasie-dostup.html", "/poluchateli.html"}
 EXEMPT_R8 = "/blog/"
 REPORT_ONLY = {"/apps/transkribator/": "authored page of the free app («Я строитель…»): outside stream F, the owner decides"}
 SCRIPTS = ["assets/agent-demo.js", "assets/pay.js", "assets/spasibo.js", "services.config.js"]
@@ -210,7 +210,7 @@ def main() -> int:
 
     # llms.txt: the lines of the exempt pages are left out (their descriptions are the blog's own text)
     llms = (root / "llms.txt").read_text(encoding="utf-8")
-    kept = [ln for ln in llms.splitlines() if not re.search(r"ai-vibes\.ru/(blog/|apps/|oferta\.html|privacy\.html|soglasie-dostup\.html)", ln)]
+    kept = [ln for ln in llms.splitlines() if not re.search(r"ai-vibes\.ru/(blog/|apps/|oferta\.html|privacy\.html|soglasie-dostup\.html|poluchateli\.html)", ln)]
     skipped = len(llms.splitlines()) - len(kept)
     for h, c in scan("\n".join(kept), TERMS_SITE) + [(m.group(0), ctx("\n".join(kept), m)) for m in CLAIMS.finditer("\n".join(kept))]:
         fails.append(("llms.txt", "term", h, c))

@@ -45,7 +45,7 @@ def parse(path: Path) -> P:
 
 
 def main() -> int:
-    paths = list(dict.fromkeys(sitemap_paths() + ["/spasibo/", "/soglasie-dostup.html"]))
+    paths = list(dict.fromkeys(sitemap_paths() + ["/spasibo/", "/soglasie-dostup.html", "/poluchateli.html"]))
     failed, total, external = [], 0, set()
     cache: dict[str, int] = {}
     with Served() as base:

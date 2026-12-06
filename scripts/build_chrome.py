@@ -53,6 +53,7 @@ PAGES: dict[str, tuple[str, bool]] = {
     "oferta.html": ("", False),
     "privacy.html": ("", False),
     "soglasie-dostup.html": ("", False),
+    "poluchateli.html": ("", False),
     "nakladnaya.html": ("", False),
     "id-komplekt.html": ("", False),
     "rate.html": ("", False),

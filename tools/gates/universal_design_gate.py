@@ -51,7 +51,7 @@ def main() -> int:
     for f in now:
         if ig.key(f) in base_keys:
             continue
-        if os.path.basename(f["file"]) == "soglasie-dostup.html" and f["antipattern"] in priv:
+        if os.path.basename(f["file"]) in ("soglasie-dostup.html", "poluchateli.html") and f["antipattern"] in priv:
             inherited.append(f)
         else:
             new.append(f)
@@ -62,7 +62,7 @@ def main() -> int:
     for f in new:
         print(f"NEW [{f['severity']}] {f['antipattern']} {os.path.basename(f['file'])}: {f['snippet']}")
     for f in inherited:
-        print(f"inherited [{f['severity']}] {f['antipattern']} soglasie-dostup.html (same as privacy.html)")
+        print(f"inherited [{f['severity']}] {f['antipattern']} {os.path.basename(f['file'])} (same as privacy.html)")
     print(f"G-F4 status={'ok' if not new else 'fail'} new={len(new)} inherited={len(inherited)} stock_gate_new={len(stock)} base_findings={len(base)} now_findings={len(now)}")
     return 0 if not new else 1
 
