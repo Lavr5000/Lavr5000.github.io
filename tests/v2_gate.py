@@ -253,7 +253,7 @@ PAGE_JS = r"""(opts) => {
   if (!out.chrome) navEls = [...document.querySelectorAll('header nav a, header .nav-links a, header a')];
   out.nav = [...new Set(navEls.map(a => a.textContent.trim().replace(/\s+/g, ' ') + '>' + (a.getAttribute('href') || '').replace(/^https:\/\/ai-vibes\.ru/, '')))].sort().join('|');
   // tariff buttons (for dead-CTA check without scripts)
-  const btns = new Set([...document.querySelectorAll('[data-pay]'), ...document.querySelectorAll('[data-tariff] a.btn, [data-tariff] button, [data-tariff] [role=button]')]);
+  const btns = new Set([...document.querySelectorAll('[data-pay]'), ...document.querySelectorAll('[data-tariff] a.btn, [data-tariff] button:not([data-demo]), [data-tariff] [role=button]')]);   // data-demo = the demonstration player, not a purchase CTA
   out.payCount = document.querySelectorAll('[data-pay]').length;
   out.btns = [...btns].map(b => {
     const href = b.getAttribute('href'); let same = false, frag = '', fragOk = false, abs = '';
@@ -673,8 +673,9 @@ def run_gate(base: str, stage: str, exp: str, out_json: str | None) -> tuple[dic
     S["tariff_cards_home"] = len(cards)
     fd = home.get("fold", {})
     ids = {b["id"] for b in fd.get("btns", []) if b["ok"]}
-    S["fold_360x640"] = int({"setup-start", "setup-vip"} <= ids and len(fd.get("btns", [])) >= 2 and all(b["ok"] for b in fd["btns"])
-                            and set(fd.get("prices", [])) >= {"25000", "45000"} and fd.get("scrollY") == 0)
+    # universal-agents hero: three equal tiles stacked on a phone; the first one (Start) with its price and button must be in the first screen
+    S["fold_360x640"] = int("setup-start" in ids and len(fd.get("btns", [])) >= 3 and {b["id"]: b["ok"] for b in fd["btns"]}.get("setup-start", False)
+                            and "25000" in set(fd.get("prices", [])) and fd.get("scrollY") == 0)
     S["js_raw_kb_home"] = home.get("raw_kb", -1)
     S["js_gzip_kb_home"] = home.get("gzip_kb", -1)
     # tariff_prices_match: cards (home + any [data-tariff] elsewhere) against services.js priceLabel
