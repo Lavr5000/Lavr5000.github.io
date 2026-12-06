@@ -56,8 +56,7 @@ MIN_COUNTS = {  # explicit minimums per page: (selector, minimum, what)
           ("#service-5, #vip", 2, "tariff cards")],
 }
 REDIRECT_PAGES = {"/services/": "/#tarify", "/about.html": "/"}  # page -> noscript refresh target
-MAX_URL = "https://max.ru/u/f9LHodD0cOJVteiYLPGUodY6uw7J5k_M_QzRJTDzXbK31nlTIokaEh5ebeM"
-TG_URL = "https://t.me/lavr5000"
+MAX_URL = "https://max.ru/id644404692540_3_bot"  # bot of the sole proprietor; no personal links (PO 06.12)
 VIEWPORTS = [(1440, 1000), (768, 1024), (390, 844)]
 NBSP = {" ": " ", " ": " ", " ": " "}
 
@@ -118,10 +117,10 @@ def check_trigger(page, where, trigger, enabled, via_keyboard):
         check(norm(title) in norm(mail), f"{tag}: mailto misses the service name")
         check(norm(label) in norm(mail), f"{tag}: mailto misses the price label")
         hrefs = page.locator("#order-dialog .dlg-channels a").evaluate_all("els => els.map(e => e.getAttribute('href'))")
-        ok = (MAX_URL in hrefs and any(h.startswith(TG_URL) for h in hrefs) and any(h.startswith("mailto:") for h in hrefs)
-              and hrefs.index(MAX_URL) < next(i for i, h in enumerate(hrefs) if h.startswith(TG_URL))
-              < next(i for i, h in enumerate(hrefs) if h.startswith("mailto:")))
-        check(ok, f"{tag}: links in the order dialog are not MAX -> Telegram -> e-mail: {hrefs}")
+        ok = (MAX_URL in hrefs and any(h.startswith("mailto:") for h in hrefs)
+              and not any("t.me/lavr5000" in h or "max.ru/u/" in h for h in hrefs)
+              and hrefs.index(MAX_URL) < next(i for i, h in enumerate(hrefs) if h.startswith("mailto:")))
+        check(ok, f"{tag}: links in the order dialog are not MAX bot -> e-mail: {hrefs}")
     page.keyboard.press("Escape")
     page.wait_for_selector(f"{dlg}[open]", state="detached", timeout=3000)
 

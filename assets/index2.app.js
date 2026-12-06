@@ -92,7 +92,6 @@
     var msg = 'Здравствуйте! Интересует услуга «' + service + '»' +
       (priceLabel ? ' за ' + priceLabel : '') + '.\n' +
       'Условия по этой услуге: https://ai-vibes.ru/oferta.html';
-    $('#order-tg').href = 'https://t.me/lavr5000';
     $('#order-mail').href = 'mailto:lavr5000xxx@gmail.com?subject=' +
       encodeURIComponent('Заявка: ' + service) + '&body=' + encodeURIComponent(msg);
     modal.classList.add('is-open');

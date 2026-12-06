@@ -6,7 +6,7 @@
  *   download_apartment_auditor - click on the Apartment Auditor RuStore link
  *   order_click                - click on an order button [data-order]; params service, place
  *   contact_max                - click on the MAX profile link; param place
- *   contact_telegram           - click on the personal t.me/lavr5000 link (not the channel); param place
+ *   contact_telegram           - kept for old clicks; the site no longer links to a personal Telegram account (PO 06.12)
  *   contact_email              - click on a mailto: link; param place
  *   scene_plain                - the home-page scene has switched itself off on a device that does not keep up
  *                                (event `scene:plain` of assets/scene3.js); params at (travel 0..1), gap (ms)

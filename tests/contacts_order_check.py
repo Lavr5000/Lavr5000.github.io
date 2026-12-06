@@ -25,8 +25,7 @@ import re
 import sys
 from pathlib import Path
 
-MAX_URL = "https://max.ru/u/f9LHodD0cOJVteiYLPGUodY6uw7J5k_M_QzRJTDzXbK31nlTIokaEh5ebeM"
-TG_URL = "https://t.me/lavr5000"
+MAX_URL = "https://max.ru/id644404692540_3_bot"  # bot of the sole proprietor; no personal links (PO 06.12)
 BLOCKS = [  # (page, container id, container tag)
     ("index.html", "contact", "section"),
     ("products.html", "contact", "section"),
@@ -51,9 +50,9 @@ def block_hrefs(html: str, container_id: str, tag: str):
 def block_ok(hrefs) -> bool:
     if not hrefs or MAX_URL not in hrefs:
         return False
-    tg = [i for i, h in enumerate(hrefs) if h.startswith(TG_URL)]
     mail = [i for i, h in enumerate(hrefs) if h.startswith("mailto:")]
-    return bool(tg) and bool(mail) and hrefs.index(MAX_URL) < tg[0] < mail[0]
+    personal = [h for h in hrefs if "t.me/lavr5000" in h or "max.ru/u/" in h]
+    return bool(mail) and not personal and hrefs.index(MAX_URL) < mail[0]
 
 
 def main() -> int:

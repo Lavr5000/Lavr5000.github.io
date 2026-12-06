@@ -27,9 +27,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MAX_PERSONAL = "https://max.ru/u/f9LHodD0cOJVteiYLPGUodY6uw7J5k_M_QzRJTDzXbK31nlTIokaEh5ebeM"
+MAX_BOT = "https://max.ru/id644404692540_3_bot"  # bot of the sole proprietor, the only MAX contact (PO 06.12)
 MAX_CHANNEL = "https://max.ru/channel_ai_vibes"
-TG_PERSONAL = "https://t.me/lavr5000"
 TG_CHANNEL = "https://t.me/ai_vibes_coding_ru"
 MAIL = "lavr5000xxx@gmail.com"
 
@@ -148,10 +147,9 @@ def dialogs() -> str:
     <p class="dlg-kicker">Заявка</p>
     <h2 id="order-title">Напишите, договоримся о времени</h2>
     <div class="dlg-item"><strong id="order-service"></strong><span id="order-price"></span></div>
-    <p>Напишите в MAX, Telegram или на почту: уточним задачу и пришлём счёт или ссылку на оплату.</p>
+    <p>Напишите в MAX или на почту: уточним задачу и пришлём счёт или ссылку на оплату.</p>
     <div class="dlg-channels">
-      <a class="btn-pay" id="order-max" href="{MAX_PERSONAL}" target="_blank" rel="noopener">Написать в MAX</a>
-      <a class="btn-line" id="order-tg" href="{TG_PERSONAL}" target="_blank" rel="noopener">Написать в Telegram</a>
+      <a class="btn-pay" id="order-max" href="{MAX_BOT}" target="_blank" rel="noopener">Написать в MAX</a>
       <a class="btn-line" id="order-mail" href="mailto:{MAIL}">Написать на почту</a>
     </div>
     <p class="dlg-note">Кнопки ничего не списывают и не отправляют данные с этой страницы.</p>
@@ -192,8 +190,7 @@ def dialogs() -> str:
         <button class="btn-pay" id="pay-submit" type="submit">Перейти к оплате</button>
         <p class="dlg-status" id="pay-status" data-state="idle" role="status" aria-live="polite"></p>
         <p class="dlg-note">Оплата проходит на странице Т-Банка, картой или через СБП. Чек придёт на почту.
-          Не получается оплатить? <a href="{MAX_PERSONAL}" target="_blank" rel="noopener">Напишите в MAX</a>,
-          <a href="{TG_PERSONAL}" target="_blank" rel="noopener">в Telegram</a> или на
+          Не получается оплатить? <a href="{MAX_BOT}" target="_blank" rel="noopener">Напишите в MAX</a> или на
           <a href="mailto:{MAIL}">{MAIL}</a>.</p>
       </div>
     </form>

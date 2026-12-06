@@ -288,10 +288,10 @@ export function mountIdkOrder(root) {
     p.className = 'idk-note';
     p.append('Напишите нам: ');
     const tg = document.createElement('a');
-    tg.href = 'https://t.me/lavr5000';
+    tg.href = 'https://max.ru/id644404692540_3_bot';
     tg.target = '_blank';
     tg.rel = 'noopener';
-    tg.textContent = 'Telegram';
+    tg.textContent = 'MAX';
     const mail = document.createElement('a');
     mail.href = 'mailto:lavr5000xxx@gmail.com';
     mail.textContent = 'lavr5000xxx@gmail.com';

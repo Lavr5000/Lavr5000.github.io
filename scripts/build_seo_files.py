@@ -32,7 +32,7 @@ SELLER_NOTE = "Услуги оказывает ИП Лаврова Ю.Н."  # as
 CHANNELS = ("https://max.ru/channel_ai_vibes", "https://t.me/ai_vibes_coding_ru")  # sameAs: the project channels, not personal accounts
 SKIP_DIRS = {".git", "node_modules", "tests", "docs", "idm", "scripts", "out", ".next"}
 TITLE_ONLY: set[str] = set()  # page summary omitted from llms.txt by policy (empty set is fine)
-CONTACT_PREFIXES = ("https://max.ru/", "https://t.me/lavr5000", "mailto:")
+CONTACT_PREFIXES = ("https://max.ru/", "mailto:")
 SERVICE_PAGES = [("index.html", "/"), ("products.html", "/products.html")]  # llms.txt order
 ROBOTS = ("User-agent: *\nDisallow: /docs/\nDisallow: /idm/\nDisallow: /scripts/\n\n"
           f"Sitemap: {SITE}/sitemap.xml\n")
