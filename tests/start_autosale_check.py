@@ -405,7 +405,7 @@ def main(argv=None) -> int:
                            r'<input id="pay-consent-pd" name="consent_pd" type="checkbox" />\s*'
                            r'<span id="pay-consent-pd-text-setup-start">(.*?)</span>', page, re.S)
             need(m2, f"{url}: no separate personal data checkbox of setup-start (hidden label, unchecked input, text)")
-            visible = "\n\n".join(re.sub(r"<[^>]+>", "", x.group(1)) for x in (m, m2))
+            visible = "\n\n".join(re.sub(r"<[^>]+>", "", x.group(1)) for x in (m, m2, m3))
             need(hashlib.sha256(visible.encode("utf-8")).hexdigest() == sha, f"{url}: consent text differs from the fixture")
         need("NEVER_PAY" in read(ROOT / "assets" / "pay.js") and "'setup-vip'" in read(ROOT / "assets" / "pay.js"), "NEVER_PAY[setup-vip] missing in pay.js")
         print(f"  ok   static (pages={len(pay_pages)}, buttons={sum(n for _, n in pay_pages)}, consent sha256={sha[:16]}…)", flush=True)
