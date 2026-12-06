@@ -179,3 +179,9 @@ html:root{scroll-behavior:auto}
 @media (prefers-reduced-motion:reduce){
   .chrome-nav a,.chrome-cta,.btn-pay,.btn-line{transition:none}
 }
+
+/* screen «Заказ оформлен» of the payment dialog (an order without payment: test link of kind comp) */
+#pay-done{display:grid;gap:12px}
+#pay-done[hidden]{display:none}
+#pay-done p{margin:0}
+.dlg-done-title{margin:0;font-size:clamp(21px,4.4vw,26px);font-weight:500}
