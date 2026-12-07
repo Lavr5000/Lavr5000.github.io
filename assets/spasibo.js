@@ -40,6 +40,14 @@
 
   var setText = function (id, text) { var el = $(id); if (el) el.textContent = text; };
   var setHidden = function (id, hidden) { var el = $(id); if (el) el.hidden = hidden; };
+  /* the https://max.ru/<bot>?start=<token> link opens the MAX app; on a PC without it the landing does nothing,
+   * so a second link leads to the web version (same path, host web.max.ru); '' when the link is not a max.ru one */
+  var webLink = function (link) { return typeof link === 'string' && link.indexOf('https://max.ru/') === 0 ? 'https://web.max.ru/' + link.slice('https://max.ru/'.length) : ''; };
+  var setWebLink = function (p, link) {
+    var el = $(p + '-web'), href = webLink(link);
+    if (el && href) el.href = href;
+    setHidden(p + '-web-wrap', !href);
+  };
   var SAFE_LINK = /^https:\/\/max\.ru\/[A-Za-z0-9_.\/?=&%-]+$/;
 
   /* тексты по товару; ключи — id услуги, как их отдаёт бэкенд (в поле product допускается и короткое имя) */
@@ -71,12 +79,13 @@
     var botName = typeof j.bot_name === 'string' ? j.bot_name.slice(0, 80) : 'Помощник: подключение';
     var T = textsFor(j.product);
     setText('ho-number', n);
-    setHidden('ho-link-wrap', true); setHidden('ho-code-wrap', true); setText('ho-note', '');
+    setHidden('ho-link-wrap', true); setHidden('ho-web-wrap', true); setHidden('ho-code-wrap', true); setText('ho-note', '');
     if (j.status === 'ready' && typeof j.link === 'string' && SAFE_LINK.test(j.link) && typeof j.code === 'string' && /^[A-Z2-9 -]{12,20}$/.test(j.code)) {
       show('spasibo-handoff');
       setText('ho-title', T.title);
       setText('ho-lead', T.lead);
       $('ho-link').href = j.link;
+      setWebLink('ho', j.link);
       setHidden('ho-link-wrap', false);
       setText('ho-fallback', T.fallback(botName));
       setText('ho-code', j.code);
@@ -172,12 +181,13 @@
   var USL_CODE = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}$/;   /* код услуги: 8 знаков без I L O 0 1 */
   var renderUslugi = function (j) {
     setText('rl-number', n);
-    setHidden('rl-link-wrap', true); setHidden('rl-code-wrap', true); setText('rl-note', ''); setText('rl-code', '');
+    setHidden('rl-link-wrap', true); setHidden('rl-web-wrap', true); setHidden('rl-code-wrap', true); setText('rl-note', ''); setText('rl-code', '');
     show('spasibo-rieltor');
     if (j && j.status === 'paid' && typeof j.link === 'string' && SAFE_LINK.test(j.link)) {
       setText('rl-title', 'Оплата получена');
       setText('rl-lead', 'Откройте бота в MAX по кнопке — заказ уже привязан к этому чату, продолжите там: бот задаст вопросы по услуге и пришлёт готовый документ.');
       $('rl-link').href = j.link;
+      setWebLink('rl', j.link);
       setHidden('rl-link-wrap', false);
       setText('rl-fallback', 'Ссылка не открылась? Напишите нам и назовите номер заказа выше — отправим новую.');
       setText('rl-note', 'Ссылка одноразовая: открывается один раз и привязывает заказ к первому чату.');

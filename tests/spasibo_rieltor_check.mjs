@@ -9,7 +9,7 @@ import vm from "node:vm";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const src = readFileSync(join(root, "assets", "spasibo.js"), "utf-8");
 const tmrSrc = readFileSync(join(root, "assets", "too-many-requests.js"), "utf-8"); // the shared text of the 429 answer; the page loads it before spasibo.js
-const IDS = ["spasibo-plain", "spasibo-ok", "spasibo-fail", "spasibo-rieltor", "order-number", "retry-pay", "spasibo-handoff", "ho-number", "ho-title", "ho-lead", "ho-link-wrap", "ho-link", "ho-code-wrap", "ho-fallback", "ho-code", "ho-note", "rl-number",
+const IDS = ["spasibo-plain", "spasibo-ok", "spasibo-fail", "spasibo-rieltor", "order-number", "retry-pay", "spasibo-handoff", "ho-number", "ho-title", "ho-lead", "ho-link-wrap", "ho-link", "ho-web-wrap", "ho-web", "rl-web-wrap", "rl-web", "ho-code-wrap", "ho-fallback", "ho-code", "ho-note", "rl-number",
   "rl-title", "rl-lead", "rl-link-wrap", "rl-link", "rl-code-wrap", "rl-fallback", "rl-code", "rl-note"];
 const KEY = "ABCDEFGHJKLMNPQRSTUV"; // 20 characters of the allowed alphabet
 const NUM = "AV-0123ABCD";
@@ -72,6 +72,7 @@ const visible = h => Object.entries(h.els).filter(([id, e]) => id.startsWith("sp
   check("ready: fetch url", h.fetched.length === 1 && h.fetched[0] === `https://api.ai-vibes.ru/api/rieltor/handoff?n=${NUM}&r=${KEY}`, h.fetched.join());
   check("ready: only the realtor block is shown", visible(h).join() === "spasibo-handoff", visible(h).join());
   check("ready: link", h.els["ho-link"].href === "https://max.ru/id644404692540_3_bot?start=TOKEN2345" && !h.els["ho-link-wrap"].hidden);
+  check("ready: web-version link", h.els["ho-web"].href === "https://web.max.ru/id644404692540_3_bot?start=TOKEN2345" && !h.els["ho-web-wrap"].hidden, h.els["ho-web"].href);
   check("ready: code", h.els["ho-code"].textContent === "ABCD-EFGH-JKLM" && !h.els["ho-code-wrap"].hidden);
   check("ready: r hidden from the address bar", h.replaced.length === 1 && !h.replaced[0].includes("r=") && h.replaced[0].includes(NUM), h.replaced.join());
   check("ready: r kept for a reload", h.store[`av-rl:${NUM}`] === KEY);
@@ -166,6 +167,7 @@ for (const [status, word] of [["bound", "уже подключён"], ["check_ma
   const h = run(`?n=${UNUM}&r=${UKEY}`, { responses: [{ status: "paid", link: "https://max.ru/id644404692540_3_bot?start=usl_TOKEN1234567890ABCDEF" }] });
   await settle(h);
   check("uslugi: fetch url", h.fetched.length === 1 && h.fetched[0] === `https://api.ai-vibes.ru/api/uslugi-site/handoff?n=${UNUM}&r=${UKEY}`, h.fetched.join());
+  check("uslugi: paid shows the web-version link", h.els["rl-web"].href === "https://web.max.ru/" + h.els["rl-link"].href.slice("https://max.ru/".length) && !h.els["rl-web-wrap"].hidden, h.els["rl-web"].href);
   check("uslugi: paid shows the bot button", !h.els["rl-link-wrap"].hidden && h.els["rl-link"].href.endsWith("usl_TOKEN1234567890ABCDEF"), h.els["rl-link"].href);
   check("uslugi: one-time note", h.els["rl-note"].textContent.includes("одноразовая"), h.els["rl-note"].textContent);
   check("uslugi: order number shown", h.els["rl-number"].textContent === UNUM && h.els["order-number"].textContent === UNUM);
@@ -213,7 +215,7 @@ for (const [status, word] of [["bound", "уже подключён"], ["check_ma
   check("uslugi: problem", p.els["rl-title"].textContent === "Заказ требует внимания" && p.els["rl-link-wrap"].hidden);
   const x = run("?n=usl-1a2b3c4d&r=0123456789abcdef0123", { responses: [{ status: "paid", link: "https://evil.example/x" }] });
   await settle(x);
-  check("uslugi: hostile link never shown", x.els["rl-link"].href === "" && x.els["rl-link-wrap"].hidden && x.els["rl-title"].textContent === "Оплата обрабатывается", x.els["rl-title"].textContent);
+  check("uslugi: hostile link never shown", x.els["rl-link"].href === "" && x.els["rl-link-wrap"].hidden && x.els["rl-web-wrap"].hidden && x.els["rl-title"].textContent === "Оплата обрабатывается", x.els["rl-title"].textContent);
 }
 // 13. uslugi: a wrong-shape r or a wrong-shape n makes no request at all
 {

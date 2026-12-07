@@ -10,7 +10,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const src = readFileSync(join(root, "assets", "spasibo.js"), "utf-8");
 const tmrSrc = readFileSync(join(root, "assets", "too-many-requests.js"), "utf-8"); // the shared text of the 429 answer; the page loads it before spasibo.js
 const IDS = ["spasibo-plain", "spasibo-ok", "spasibo-fail", "spasibo-handoff", "order-number", "retry-pay", "ho-number",
-  "ho-title", "ho-lead", "ho-link-wrap", "ho-link", "ho-code-wrap", "ho-fallback", "ho-code", "ho-note"];
+  "ho-title", "ho-lead", "ho-link-wrap", "ho-link", "ho-web-wrap", "ho-web", "ho-code-wrap", "ho-fallback", "ho-code", "ho-note"];
 const KEY = "ABCDEFGHJKLMNPQRSTUV"; // 20 characters of the allowed alphabet
 const NUM = "AV-0123ABCD";
 let failures = 0, cases = 0;
@@ -68,6 +68,7 @@ const visible = h => Object.entries(h.els).filter(([id, e]) => id.startsWith("sp
   check("ready: fetch url", h.fetched.length === 1 && h.fetched[0] === `https://api.ai-vibes.ru/api/rieltor/handoff?n=${NUM}&r=${KEY}`, h.fetched.join());
   check("ready: only the handoff block is shown", visible(h).join() === "spasibo-handoff", visible(h).join());
   check("ready: link", h.els["ho-link"].href === "https://max.ru/id644404692540_3_bot?start=TOKEN2345" && !h.els["ho-link-wrap"].hidden);
+  check("ready: web-version link", h.els["ho-web"].href === "https://web.max.ru/id644404692540_3_bot?start=TOKEN2345" && !h.els["ho-web-wrap"].hidden, h.els["ho-web"].href);
   check("ready: code", h.els["ho-code"].textContent === "ABCD-EFGH-JKLM" && !h.els["ho-code-wrap"].hidden);
   check("ready: r hidden from the address bar", h.replaced.length === 1 && !h.replaced[0].includes("r=") && h.replaced[0].includes(NUM), h.replaced.join());
   check("ready: r kept for a reload", h.store[`av-rl:${NUM}`] === KEY);
@@ -84,6 +85,7 @@ const visible = h => Object.entries(h.els).filter(([id, e]) => id.startsWith("sp
   const h = run(`?n=${NUM}&r=${KEY}`, { responses: [{ status: "ready", link: "https://evil.example/x", code: "ABCD-EFGH-JKLM" }, { status: "ready", link: "https://max.ru/b?start=A", code: "<img src=x onerror=alert(1)>" }] });
   await settle(h);
   check("hostile: no link set", h.els["ho-link"].href === "" && h.els["ho-link-wrap"].hidden);
+  check("hostile: no web-version link", h.els["ho-web"].href === "" && h.els["ho-web-wrap"].hidden);
   check("hostile: no code shown", h.els["ho-code"].textContent === "" && h.els["ho-code-wrap"].hidden);
   check("hostile: plain page stays", visible(h).join() === "spasibo-ok");
 }
