@@ -481,6 +481,50 @@ def neg_error(script, label, timeout_ms=8000):
     return f
 
 
+BAD_CONTACT_TEXT = "В телефоне или нике допустимы только буквы, цифры, пробел и знаки + - ( ) @ . _ — без запятых и других символов."
+
+
+def neg_contact_chars(br, base, path, idx, btn):
+    """A comma in the contact: blocked in the browser, with the clear text, no POST, the field focused."""
+    mock = Mock([("ok",)])
+    s = Site(br, base, mock)
+    try:
+        s.goto(path)
+        s.open_dialog(idx)
+        s.pg.wait_for_timeout(2200)
+        s.fill(contact="Иван, +7 900 000-00-00")
+        s.submit()
+        s.pg.wait_for_timeout(1200)
+        need(len(mock.posts) == 0, f"{len(mock.posts)} POST(s) sent with a comma in the contact")
+        st = s.pg.inner_text("#pay-status").strip()
+        need(st == BAD_CONTACT_TEXT, f"contact chars: another text in #pay-status ({st[:80]!r})")
+        need(s.pg.evaluate("document.activeElement && document.activeElement.id") == "pay-contact", "contact chars: the field is not focused")
+        need(not s.pg.is_disabled("#pay-submit"), "contact chars: the pay button stayed disabled")
+    finally:
+        s.close()
+
+
+def neg_contact_server(code):
+    """The server answers 400 invalid_contact / contact_required: the contact text, not «could not create the payment»."""
+    def f(br, base, path, idx, btn):
+        mock = Mock([("status", 400, {"error_code": code, "message": "x"})])
+        s = Site(br, base, mock)
+        try:
+            s.goto(path)
+            k, u = flow_ok(s, idx)
+            need(k == "error", f"{code}: expected the error state, got {k}")
+            st = s.pg.inner_text("#pay-status").strip()
+            want = BAD_CONTACT_TEXT if code == "invalid_contact" else "Укажите телефон или ник в мессенджере — по нему с вами свяжутся."
+            need(st == want, f"{code}: another text in #pay-status ({st[:80]!r})")
+            need("Не получилось создать оплату" not in st, f"{code}: the generic failure text was shown")
+            need(s.pg.evaluate("document.activeElement && document.activeElement.id") == "pay-contact", f"{code}: the field is not focused")
+            need(not s.pg.is_disabled("#pay-submit"), f"{code}: the pay button stayed disabled")
+            need(not s.left_site(), f"{code}: the page navigated away")
+        finally:
+            s.close()
+    return f
+
+
 def neg_429(br, base, path, idx, btn):
     """429 of the request-rate limit: the clear text of assets/too-many-requests.js, the button is active again,
     and the script does not send the order a second time."""
@@ -774,7 +818,8 @@ def main(argv=None) -> int:
                 run("fail_path_new_key", lambda: case_fail_path_new_key(br, base, path, idx, btn))
                 run("stale_record_new_key", lambda: case_stale_record(br, base, path, idx, btn))
                 negs = [
-                    ("email_empty", neg_blocked("email")), ("contact_empty", neg_blocked("contact")), ("consent_off", neg_blocked("consent")),
+                    ("email_empty", neg_blocked("email")), ("contact_empty", neg_blocked("contact")), ("contact_chars", neg_contact_chars), ("contact_server_invalid", neg_contact_server("invalid_contact")),
+                    ("contact_server_required", neg_contact_server("contact_required")), ("consent_off", neg_blocked("consent")),
                     ("amount_mismatch", neg_error(lambda btn: [("ok", {"amount": int(btn["amount"] or 1) + 100})], "amount mismatch")),
                     ("http_403", neg_error([("status", 403, {"error_code": "forbidden", "message": "forbidden"})], "403")),
                     ("http_429", neg_429),

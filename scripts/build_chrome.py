@@ -198,6 +198,7 @@ def dialogs() -> str:
       <h3 class="dlg-done-title" id="pay-done-title">Заказ оформлен</h3>
       <p>Номер заказа: <b id="done-number"></b>. Откройте бота в MAX и нажмите «Начать»: он проведёт вас по настройке.</p>
       <p><a class="btn-pay" id="done-link" href="https://max.ru/" target="_blank" rel="noopener" hidden>Открыть бота в MAX</a></p>
+      <p id="done-web-wrap" hidden><a id="done-web" href="#" target="_blank" rel="noopener">Открыть в веб-версии MAX</a></p>
       <p id="done-code-wrap" hidden>Если ссылка не открылась, найдите бота в MAX, нажмите «Начать» и отправьте ему этот код: <b id="done-code"></b></p>
       <p><button class="btn-line" id="done-close" type="button">Закрыть</button></p>
     </div>

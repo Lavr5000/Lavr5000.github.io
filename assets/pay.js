@@ -5,6 +5,10 @@
   var cfg = window.AI_PAY || { enabled: false };
   var $ = function (id) { return document.getElementById(id); };
   var MAIL = 'lavr5000xxx@gmail.com';
+  /* the same alphabet the server accepts for the contact (POST /api/orders, after trimming spaces) */
+  var CONTACT_RE = /^[A-Za-zА-Яа-яЁё0-9 +\-()@._]{3,80}$/;
+  var CONTACT_BAD_TEXT = 'В телефоне или нике допустимы только буквы, цифры, пробел и знаки + - ( ) @ . _ — без запятых и других символов.';
+  var CONTACT_EMPTY_TEXT = 'Укажите телефон или ник в мессенджере — по нему с вами свяжутся.';
   var FAIL_TEXT = 'Не получилось создать оплату. Напишите нам в MAX, Telegram или на почту — оформим заказ вручную.';
   /* the shared text of the 429 answer (nginx limit_req, the app's rate_limited): assets/too-many-requests.js, loaded before this file */
   var TMR = window.AIVibesTooManyRequests;
@@ -191,6 +195,11 @@
     var url = typeof b.bot_link === 'string' ? b.bot_link : b.link;   /* bot_link: the answer of the backend; link: the field of the handoff page */
     var ok = typeof url === 'string' && SAFE_LINK.test(url);
     if (link) { link.hidden = !ok; if (ok) link.href = url; }
+    /* the max.ru link opens the MAX app; for a PC without it: the same path on the web version */
+    var web = $('done-web'), webWrap = $('done-web-wrap');
+    var webOk = ok && url.indexOf('https://max.ru/') === 0;
+    if (web && webOk) web.href = 'https://web.max.ru/' + url.slice('https://max.ru/'.length);
+    if (webWrap) webWrap.hidden = !webOk;
     var hasCode = typeof b.code === 'string' && /^[A-Z2-9 -]{12,20}$/.test(b.code);
     if (wrap) wrap.hidden = !hasCode;
     if (code) code.textContent = hasCode ? b.code : '';
@@ -231,6 +240,13 @@
         bad.badToken = true;
         throw bad;
       }
+      /* the server refused the contact: say what is wrong with it, not «could not create the payment» */
+      if (res.status === 400 && (b.error_code === 'invalid_contact' || b.error_code === 'contact_required')) {
+        var badContact = new Error(b.error_code);
+        badContact.userMessage = b.error_code === 'contact_required' ? CONTACT_EMPTY_TEXT : CONTACT_BAD_TEXT;
+        badContact.focusId = 'pay-contact';
+        throw badContact;
+      }
       /* an order without payment (the «comp» token): the order screen with the same bot link as after a payment */
       if (test && res.status === 200 && !b.payment_url && (b.payment_required === false || b.comp === true || Number(b.amount) === 0)) {
         showDone(b);
@@ -260,7 +276,8 @@
       if (busy || !current) return;
       var email = $('pay-email').value.trim(), contact = $('pay-contact').value.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setStatus('error', 'Укажите почту — на неё придёт кассовый чек.'); $('pay-email').focus(); return; }
-      if (contact.length < 3) { setStatus('error', 'Укажите телефон или ник в мессенджере — по нему мы свяжемся с вами.'); $('pay-contact').focus(); return; }
+      if (contact.length < 3) { setStatus('error', CONTACT_EMPTY_TEXT); $('pay-contact').focus(); return; }
+      if (!CONTACT_RE.test(contact)) { setStatus('error', CONTACT_BAD_TEXT); $('pay-contact').focus(); return; }
       if (!$('pay-consent').checked) { setStatus('error', 'Отметьте согласие с офертой и политикой.'); $('pay-consent').focus(); return; }
       /* у услуги может быть отдельная обязательная галочка согласия на обработку персональных данных (152-ФЗ: отдельно от оферты) */
       if (!pdOk()) { setStatus('error', 'Отметьте согласие на обработку персональных данных.'); $('pay-consent-pd').focus(); return; }
@@ -273,6 +290,7 @@
         if ($('pay-done') && !$('pay-done').hidden) { setBusy(false); setStatus('idle', ''); }
       }).catch(function (e) {
         setBusy(false);
+        if (e && e.userMessage) { setStatus('error', e.userMessage); if (e.focusId && $(e.focusId)) $(e.focusId).focus(); return; }
         setStatus('error', e && e.badToken ? 'Тестовая ссылка недействительна: она уже использована, просрочена или выдана на другой продукт. Запросите новую.' : failText(e));
       });
     });
