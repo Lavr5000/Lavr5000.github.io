@@ -22,19 +22,19 @@
 <link rel="preload" as="image" type="image/webp" href="/assets/scene/gorodmost_before_tel.webp" media="(max-aspect-ratio: 5/6)" fetchpriority="high" />
 <link rel="preload" as="image" type="image/webp" href="/assets/scene/gorodmost_before_pc.webp" media="(min-aspect-ratio: 5/6)" fetchpriority="high" />
 <link rel="stylesheet" href="/assets/fonts.css?v=20260813-vitrina" />
-<link rel="stylesheet" href="/assets/site3.css?v=1241aef95b16" />
-<script defer src="/assets/scene3.js?v=1241aef95b16"></script>
-<script defer src="/assets/site3.js?v=1241aef95b16"></script>
+<link rel="stylesheet" href="/assets/site3.css?v=0b6ff739ef62" />
+<script defer src="/assets/scene3.js?v=0b6ff739ef62"></script>
+<script defer src="/assets/site3.js?v=0b6ff739ef62"></script>
 <script defer src="/assets/agent-demo.js?v=20261206-f3"></script>
 <script defer src="/assets/metrika.js?v=20261115-tr"></script>
 <!-- chrome:head:begin (scripts/build_chrome.py) -->
-<link rel="stylesheet" href="/assets/tokens.css?v=1241aef95b16" />
-<meta name="build" content="1241aef95b16" />
-<link rel="stylesheet" href="/assets/chrome.css?v=1241aef95b16" />
-<script defer src="/assets/chrome.js?v=1241aef95b16"></script>
+<link rel="stylesheet" href="/assets/tokens.css?v=0b6ff739ef62" />
+<meta name="build" content="0b6ff739ef62" />
+<link rel="stylesheet" href="/assets/chrome.css?v=0b6ff739ef62" />
+<script defer src="/assets/chrome.js?v=0b6ff739ef62"></script>
 <script defer src="/assets/too-many-requests.js?v=20261129-429"></script>
-<script defer src="/services.config.js?v=1241aef95b16"></script>
-<script defer src="/assets/pay.js?v=1241aef95b16"></script>
+<script defer src="/services.config.js?v=0b6ff739ef62"></script>
+<script defer src="/assets/pay.js?v=0b6ff739ef62"></script>
 <!-- chrome:head:end -->
 <!-- seo:jsonld:begin (scripts/build_seo_files.py) -->
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://ai-vibes.ru/#website","name":"AI Vibes","url":"https://ai-vibes.ru/","inLanguage":"ru"},{"@type":"Organization","@id":"https://ai-vibes.ru/#org","name":"AI Vibes","description":"Услуги оказывает ИП Лаврова Ю.Н.","url":"https://ai-vibes.ru/","email":"lavr5000xxx@gmail.com","sameAs":["https://max.ru/channel_ai_vibes","https://t.me/ai_vibes_coding_ru"]},{"@type":"Service","@id":"https://ai-vibes.ru/#service-5","name":"Настройка помощника «Старт» на одном рабочем месте","url":"https://ai-vibes.ru/#service-5","provider":{"@id":"https://ai-vibes.ru/#org"},"offers":{"@type":"Offer","price":"25000","priceCurrency":"RUB","url":"https://ai-vibes.ru/#service-5"}},{"@type":"Service","@id":"https://ai-vibes.ru/#max-agent","name":"Настройка личного агента в MAX","url":"https://ai-vibes.ru/#max-agent","provider":{"@id":"https://ai-vibes.ru/#org"},"offers":{"@type":"Offer","price":"30000","priceCurrency":"RUB","url":"https://ai-vibes.ru/#max-agent"}},{"@type":"Service","@id":"https://ai-vibes.ru/#vip","name":"Настройка рабочего помощника VIP на компьютере и телефоне","url":"https://ai-vibes.ru/#vip","provider":{"@id":"https://ai-vibes.ru/#org"},"offers":{"@type":"Offer","price":"45000","priceCurrency":"RUB","url":"https://ai-vibes.ru/#vip"}}]}</script>
@@ -69,6 +69,18 @@
 </header>
 <!-- chrome:header:end -->
 <main id="main">
+
+<!-- free apps strip over the hero (PO 06.12, 07.12 Р-1-А): <= 220 px at 390 px, tariffs stay in the first screen at 1440 px -->
+<aside class="free-apps" data-free-apps aria-label="Бесплатные приложения">
+  <div class="free-apps-in">
+    <p class="free-apps-t"><strong>Бесплатно:</strong> приложения, которые сделали ИИ-агенты</p>
+    <ul class="free-apps-list">
+      <li><span class="free-apps-name">Transkribator</span> <a data-free-app="transkribator" href="https://github.com/Lavr5000/Transkribator-releases/releases/latest" target="_blank" rel="noopener">Скачать для Windows</a></li>
+      <li><span class="free-apps-name">Apartment Auditor</span> <a data-free-app="apartment-auditor" href="https://www.rustore.ru/catalog/app/com.lavr5000xxx.apartmentauditor" target="_blank" rel="noopener">Открыть в RuStore</a></li>
+    </ul>
+    <p class="free-apps-note">Этот сайт тоже целиком сделан агентом.</p>
+  </div>
+</aside>
 
 <!-- ============================ СЦЕНА «ГОРОД И МОСТ» С ПЕРВЫМ ЭКРАНОМ ============================ -->
 <section class="scene" data-scene aria-label="Что меняется с помощником">
@@ -347,7 +359,7 @@
     <div class="strip">
       <div>
         <h3>Сервисы для строителей</h3>
-        <p>Ведомость материалов из рабочей документации, бесплатная диктовка для Windows.</p>
+        <p>Комплект исполнительной документации и ведомость объёмов из РД — по 1 000 ₽, заказ в боте MAX.</p>
       </div>
       <a class="btn-line" href="/products.html">Открыть раздел</a>
     </div>

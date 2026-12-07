@@ -580,3 +580,19 @@ ul,ol{margin:0;padding:0;list-style:none}
   .home4 .tariffs--3 .tariff{grid-row:span 4;grid-template-rows:subgrid;row-gap:20px}
 }
 .home4 .tariffs--3 + .tariff-legal{margin-top:20px}
+
+/* free apps strip over the home hero (PO 06.12 / 07.12 Р-1-А): one line on desktop, <= 220 px at 390 px */
+.free-apps{position:relative;z-index:2;background:var(--ink-deep);border-bottom:1px solid var(--line-ink);color:var(--on-ink-2)}
+.free-apps-in{max-width:var(--wrap);margin:0 auto;padding:8px var(--pad);display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:13px;line-height:1.35}
+.free-apps-t,.free-apps-note{margin:0}
+.free-apps-t strong{color:var(--brass-2);font-weight:600}
+.free-apps-list{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0;padding:0;list-style:none}
+.free-apps-name{color:var(--on-ink)}
+.free-apps a{color:var(--brass-2);text-decoration:underline;text-underline-offset:3px}
+.free-apps a:hover,.free-apps a:focus-visible{color:var(--pure-light)}
+.free-apps-note{margin-left:auto;color:var(--on-ink-2)}
+@media (max-width:767px){
+  .free-apps-in{padding:8px var(--pad);gap:2px 14px;font-size:13px}
+  .free-apps-list{gap:2px 14px}
+  .free-apps-note{margin-left:0}
+}
