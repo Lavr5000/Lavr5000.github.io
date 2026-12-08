@@ -136,9 +136,9 @@ def tab(browser, served, shots):
         check("Что прислать" in text, f"{sid}: «Что прислать»")
         check("Что получите" in text, f"{sid}: «Что получите»")
         check("обычно в течение рабочего дня" in text, f"{sid}: «обычно в течение рабочего дня»")
-        # PO 08.12 08:01 «Убрать ссылки, доделать»: no order link until the order server knows stroi-* (put back after the fix)
-        check(t.locator("a.btn-pay").count() == 0, f"{sid}: no order link while orders are closed")
-        check(t.locator("[data-stroi-soon]").inner_text().strip() == "Приём заказов откроется скоро", f"{sid}: soon line")
+        btn = t.locator("a.btn-pay")
+        check(btn.count() == 1 and btn.inner_text().strip() == "Заказать в боте", f"{sid}: button text")
+        check(btn.get_attribute("href") == BOT + sid, f"{sid}: bot link ({btn.get_attribute('href')})")
     check("где есть скрытые работы" in tiles.nth(0).inner_text(), "stroi-id: «РД любого раздела, где есть скрытые работы» (R1-23)")
     for anchor in ("documents", "service-3", "service-4", "catalog"):
         check(page.locator(f"#{anchor}").count() == 1, f"tab: old anchor #{anchor}")
