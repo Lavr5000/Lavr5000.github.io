@@ -15,7 +15,7 @@
  * Pageviews: init runs with `defer: true` (no automatic hit); the one and only hit is sent right after init,
  * with `referer` from the `av-ref` sessionStorage mark left by the redirect pages that replaced the retired
  * tariffs and about pages, so the original visit source survives the redirect.
- * Disclosed in privacy.html, section "Яндекс Метрика".
+ * Disclosed in privacy.html, section "Яндекс Метрика". Shows a one-time cookie notice (av-cookie-ok in localStorage).
  */
 (function (w, d) {
   "use strict";
@@ -46,6 +46,39 @@
     sessionStorage.removeItem("av-ref");
   } catch (e) {}
   w.ym(ID, "hit", location.href, ref ? {title: d.title, referer: ref} : {title: d.title});
+
+  /* Cookie notice (2026-12-14): informs about Metrika cookies once, links to privacy.html#p12.
+   * Built with CSSOM (el.style) because the CSP forbids inline <style> and style attributes in markup. */
+  function cookieNotice() {
+    try { if (localStorage.getItem("av-cookie-ok") === "1") return; } catch (e) { return; }
+    if (d.getElementById("av-cookie")) return;
+    var box = d.createElement("div");
+    box.id = "av-cookie";
+    box.setAttribute("role", "region");
+    box.setAttribute("aria-label", "Уведомление о файлах cookie");
+    var bs = box.style;
+    bs.position = "fixed"; bs.left = "12px"; bs.right = "12px"; bs.bottom = "12px"; bs.zIndex = "2147483000";
+    bs.maxWidth = "560px"; bs.margin = "0 auto"; bs.padding = "12px 14px"; bs.borderRadius = "10px";
+    bs.background = "rgba(20,22,28,.96)"; bs.color = "#eef0f4"; bs.font = "14px/1.45 system-ui,sans-serif";
+    bs.boxShadow = "0 6px 24px rgba(0,0,0,.35)"; bs.display = "flex"; bs.gap = "12px"; bs.alignItems = "center";
+    var txt = d.createElement("span");
+    txt.appendChild(d.createTextNode("Сайт использует файлы cookie Яндекс Метрики для статистики посещений. "));
+    var a = d.createElement("a");
+    a.href = "/privacy.html#p12"; a.textContent = "Подробнее"; a.style.color = "#9cc4ff";
+    txt.appendChild(a);
+    var btn = d.createElement("button");
+    btn.type = "button"; btn.textContent = "Понятно";
+    var ss = btn.style;
+    ss.flex = "none"; ss.padding = "6px 14px"; ss.border = "0"; ss.borderRadius = "8px";
+    ss.background = "#eef0f4"; ss.color = "#14161c"; ss.font = "inherit"; ss.cursor = "pointer";
+    btn.addEventListener("click", function () {
+      try { localStorage.setItem("av-cookie-ok", "1"); } catch (e) {}
+      box.parentNode && box.parentNode.removeChild(box);
+    });
+    box.appendChild(txt); box.appendChild(btn);
+    d.body.appendChild(box);
+  }
+  if (d.body) cookieNotice(); else d.addEventListener("DOMContentLoaded", cookieNotice);
 
   var GOALS = [
     [/github\.com\/Lavr5000\/Transkribator(?:-releases)?\/releases/i, "download_transkribator"],
