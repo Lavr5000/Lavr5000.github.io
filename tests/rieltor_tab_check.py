@@ -119,8 +119,23 @@ def catalog() -> dict:
 DISCLAIMER_FIRST = {"stavka-arendy": "26 крупных городов России: Москва, Санкт-Петербург, Казань, Самара и другие; если вашего города в списке нет, оплату вернём."}
 
 
+# Р-2 (18.12): mirror of the kit invest_cities.disclaimer in mode all (rieltor.js INVEST_ALL).
+INVEST_ALL = {"id": "invest-podbor", "anchor": "в Самаре (другие города позже)", "city": "в одном городе России",
+              "note": "В небольших городах объявлений бывает мало — тогда у квартиры не будет ставки, это видно в отчёте."}
+
+
+def invest_all(d: str) -> str:
+    if INVEST_ALL["anchor"] not in d:
+        return d
+    r = d.replace(INVEST_ALL["anchor"], INVEST_ALL["city"], 1)
+    m = re.match(r"^[^.!?]*[.!?]\s+", r)
+    return f"{r[:m.end()]}{INVEST_ALL['note']} {r[m.end():]}" if m else f"{r} {INVEST_ALL['note']}"
+
+
 def shown_disclaimer(s: dict) -> str:
     d, first = str(s.get("disclaimer") or ""), DISCLAIMER_FIRST.get(s.get("id"))
+    if s.get("id") == INVEST_ALL["id"] and d:
+        return invest_all(d)
     if not first or not d:
         return d
     m = re.match(r"^[^.!?]*[.!?]\s+", d)

@@ -38,8 +38,19 @@
   var DISCLAIMER_FIRST = {
     'stavka-arendy': '26 крупных городов России: Москва, Санкт-Петербург, Казань, Самара и другие; если вашего города в списке нет, оплату вернём.'
   };
+  /* Р-2 (18.12, ships only with the bot flag invest_city_mode=all): mirror of the kit invest_cities.disclaimer in mode
+   * all - the Samara anchor becomes «в одном городе России» and the small-city note goes right after the first sentence.
+   * Mirrored in tests/rieltor_tab_check.py (INVEST_ALL). */
+  var INVEST_ALL = { id: 'invest-podbor', anchor: 'в Самаре (другие города позже)', city: 'в одном городе России',
+    note: 'В небольших городах объявлений бывает мало — тогда у квартиры не будет ставки, это видно в отчёте.' };
+  function investAll(d) {
+    if (d.indexOf(INVEST_ALL.anchor) < 0) return d;
+    var r = d.replace(INVEST_ALL.anchor, INVEST_ALL.city), m = /^[^.!?]*[.!?]\s+/.exec(r);
+    return m ? m[0] + INVEST_ALL.note + ' ' + r.slice(m[0].length) : (r + ' ' + INVEST_ALL.note);
+  }
   function shownDisclaimer(s) {
     var d = String(s.disclaimer || ''), first = DISCLAIMER_FIRST[s.id];
+    if (s.id === INVEST_ALL.id && d) return investAll(d);
     if (!first || !d) return d;
     var m = /^[^.!?]*[.!?]\s+/.exec(d);
     return m ? first + ' ' + d.slice(m[0].length) : first;
