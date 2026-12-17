@@ -805,6 +805,109 @@ window.USLUGI_CATALOG = {
    "version": "1"
   },
   {
+   "allow_live": false,
+   "decision": "2026-12-15 22:15 · STAVKA",
+   "deliver_minutes": 105,
+   "disclaimer": "Пока только Самара. Коридор ставки по открытым объявлениям Циана, Яндекс Недвижимости, Авито и ДомКлика. Расчёт, а не оценка.",
+   "enabled": true,
+   "evidence": {
+    "dod3": "C:\\Users\\user\\.claude\\plans\\rieltor-razvitie\\konveyer\\C1-stavka-arendy\\dod3-stavka-arendy.json"
+   },
+   "id": "stavka-arendy",
+   "input_deadline_h": 72,
+   "inputs": [
+    {
+     "key": "city",
+     "kind": "text",
+     "prompt": "В каком городе квартира?",
+     "required": true,
+     "validate": {
+      "max_len": 120
+     }
+    },
+    {
+     "key": "address",
+     "kind": "text",
+     "prompt": "Адрес: улица и дом.",
+     "required": true,
+     "validate": {
+      "max_len": 200,
+      "pd_scan": true
+     }
+    },
+    {
+     "key": "rooms",
+     "kind": "choice",
+     "prompt": "Сколько комнат?",
+     "required": true,
+     "validate": {
+      "labels": {
+       "1": "1",
+       "2": "2",
+       "3": "3",
+       "4": "4+",
+       "studio": "Студия"
+      },
+      "options": [
+       "studio",
+       "1",
+       "2",
+       "3",
+       "4"
+      ]
+     }
+    },
+    {
+     "key": "area_m2",
+     "kind": "number",
+     "prompt": "Площадь, м²",
+     "required": true,
+     "validate": {
+      "max": 300,
+      "min": 10
+     }
+    },
+    {
+     "key": "floor",
+     "kind": "number",
+     "prompt": "Этаж (можно пропустить)",
+     "required": false,
+     "validate": {
+      "integer": true,
+      "max": 60,
+      "min": 1
+     }
+    },
+    {
+     "key": "repair",
+     "kind": "choice",
+     "prompt": "Ремонт (можно пропустить)",
+     "required": false,
+     "validate": {
+      "labels": {
+       "good": "Хороший, новая техника",
+       "none": "Без ремонта",
+       "usual": "Обычный"
+      },
+      "options": [
+       "none",
+       "usual",
+       "good"
+      ]
+     }
+    }
+   ],
+   "precheck": [],
+   "price_kop": 7500,
+   "price_label": "75 ₽",
+   "promo_price_kop": 5625,
+   "result_format": "pdf",
+   "review_mode": "auto",
+   "skill": "stavka-arendy",
+   "title": "Аналитика арендной ставки квартиры",
+   "version": "0"
+  },
+  {
    "allow_live": true,
    "decision": "2026-11-26 18:02 · INVEST",
    "deliver_minutes": 105,
@@ -957,7 +1060,7 @@ window.USLUGI_CATALOG = {
    "version": "0"
   }
  ],
- "sha256": "31e107e49b738333f258c6682b976c1b5c235f0c1f2a4e3af1b02327a63570c3",
+ "sha256": "28c2a1a53b79f021edd08429a75f0309adfdd286cb381d46e9101af8934e6cb7",
  "subscription": {
   "decision": "2026-12-04 20:22",
   "enabled": false,
