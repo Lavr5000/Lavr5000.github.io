@@ -32,6 +32,18 @@
   var SUB_LIMITS = 'Пробного периода нет. Помощник не заменяет юриста и оценщика.';
   var SUB_BTN = 'Подключить';
   var SUB_PER_MONTH = 'в месяц';
+  /* R5 (PO 2026-12-17): stavka-arendy works in the 26 cities of the kit list (bot flag stavka_city_mode=all). The kit
+   * catalog keeps its first sentence; the bot replaces it at runtime (stavka_arendy.disclaimer), the site replaces the
+   * same first sentence here and in the static list. Mirrored in tests/rieltor_tab_check.py (DISCLAIMER_FIRST). */
+  var DISCLAIMER_FIRST = {
+    'stavka-arendy': '26 крупных городов России: Москва, Санкт-Петербург, Казань, Самара и другие; если вашего города в списке нет, оплату вернём.'
+  };
+  function shownDisclaimer(s) {
+    var d = String(s.disclaimer || ''), first = DISCLAIMER_FIRST[s.id];
+    if (!first || !d) return d;
+    var m = /^[^.!?]*[.!?]\s+/.exec(d);
+    return m ? first + ' ' + d.slice(m[0].length) : first;
+  }
   var PAY_NOTE = 'Оплатите на сайте и продолжите в боте либо сразу закажите в боте: бот сам проведёт по шагам и покажет согласие.';
   /* The optional promo code: ?promo= on the page pre-fills the form field; the backend checks the code,
    * the discounted amount is confirmed by the bank page (the button keeps the catalog price). */
@@ -288,7 +300,7 @@
     cat.services.forEach(function (s) {
       var t = tile('service', s.id, !!s.enabled, s.title);
       if (s.enabled) {
-        if (s.disclaimer) t.appendChild(el('p', 'rl-note rl-disclaimer', s.disclaimer));
+        if (s.disclaimer) t.appendChild(el('p', 'rl-note rl-disclaimer', shownDisclaimer(s)));
         t.appendChild(el('p', 'rl-note', PAY_NOTE));
         demoButton(t, s.id, botLink(s.id));
         row(t, s, botLink(s.id));

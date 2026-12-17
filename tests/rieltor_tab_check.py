@@ -114,6 +114,19 @@ def catalog() -> dict:
     return parse_catalog_js(read("uslugi.catalog.js"))
 
 
+# R5 (PO 2026-12-17): the site replaces the first sentence of these disclaimers (rieltor.js DISCLAIMER_FIRST, mirror of the
+# bot's stavka_arendy.disclaimer in mode all); the catalog copy itself stays equal to the kit catalog.
+DISCLAIMER_FIRST = {"stavka-arendy": "26 крупных городов России: Москва, Санкт-Петербург, Казань, Самара и другие; если вашего города в списке нет, оплату вернём."}
+
+
+def shown_disclaimer(s: dict) -> str:
+    d, first = str(s.get("disclaimer") or ""), DISCLAIMER_FIRST.get(s.get("id"))
+    if not first or not d:
+        return d
+    m = re.match(r"^[^.!?]*[.!?]\s+", d)
+    return f"{first} {d[m.end():]}" if m else first
+
+
 def canonical_sha(copy_obj: dict) -> str:
     d = copy.deepcopy(copy_obj)
     d.pop("sha256", None)
@@ -239,7 +252,7 @@ def _(ctx):
             assert it["soon"] and it["price"] is None and it["href"] is None, f"{e['id']}: a soon tile must have no price and no link"
     for s in cat["services"]:
         if s.get("disclaimer"):
-            assert s["disclaimer"] in fallback_block(), f"{s['id']}: the disclaimer is missing from the fallback block"
+            assert shown_disclaimer(s) in fallback_block(), f"{s['id']}: the disclaimer is missing from the fallback block"
 
 
 @case("fallback.hash_matches_copy")
@@ -590,7 +603,7 @@ def _(ctx):
         assert x.count() == 1, s["id"]
         shown = flat(x.locator(".rl-disclaimer").inner_text() if x.locator(".rl-disclaimer").count() else "")
         if s["enabled"]:
-            assert shown == flat(s["disclaimer"]), f"{s['id']}: disclaimer {shown!r}"
+            assert shown == flat(shown_disclaimer(s)), f"{s['id']}: disclaimer {shown!r}"
         else:
             assert not shown, f"{s['id']}: a disabled tile shows the disclaimer"
 
