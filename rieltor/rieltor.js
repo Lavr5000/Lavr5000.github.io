@@ -339,7 +339,7 @@
      data-build on the grid: «fallback» (from the HTML: no JS, a bad catalog or a failed build(); the static list stays),
      «flat» (the sections failed: the old flat grid made by build() again, the order works), «ok». */
   var SALE = ['spravka-cena', 'yurproverka', 'foto-plan', 'dkp', 'predv-dkp'];
-  var RENT = ['arenda', 'invest-podbor', 'yurproverka-arenda'];
+  var RENT = ['arenda', 'invest-podbor', 'yurproverka-arenda', 'stavka-arendy'];
   var STUB_ID = 'yurproverka-arenda';               // until the site catalog has it, «Аренда» ends with a «скоро» stub
   var STUB_TITLE = 'Юридическая проверка перед арендой';
   var SECTIONS = [

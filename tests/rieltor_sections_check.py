@@ -132,7 +132,7 @@ DAY_FROM, DAY_TO = 8, 20
 AREAS = [("prodazha", "Продажа", "Справка о цене, проверка, фото, договоры"),
          ("arenda", "Аренда", "Договор, проверка, инвестподбор")]
 SALE = ["spravka-cena", "yurproverka", "foto-plan", "dkp", "predv-dkp"]
-RENT = ["arenda", "invest-podbor", "yurproverka-arenda"]
+RENT = ["arenda", "invest-podbor", "yurproverka-arenda", "stavka-arendy"]
 STUB_ID = "yurproverka-arenda"
 STUB_TITLE = "Юридическая проверка перед арендой"
 SECTION_KEYS = ["prodazha", "arenda", "drugie"]

@@ -426,7 +426,7 @@ def _(ctx):
     # 2026-12-02 (rieltor-sections, live since 1decb22): rieltor.js regroups the tiles - open subscription, «Продажа»,
     # «Аренда», «Другие услуги» - keeping the catalog order inside each group (placeOf in rieltor.js)
     sale = ['spravka-cena', 'yurproverka', 'foto-plan', 'dkp', 'predv-dkp']
-    rent = ['arenda', 'invest-podbor', 'yurproverka-arenda']
+    rent = ['arenda', 'invest-podbor', 'yurproverka-arenda', 'stavka-arendy']
     def place(e):
         if e["kind"] == "subscription" and e["enabled"]: return 0
         if e["kind"] == "service" and e["id"] in sale: return 1
