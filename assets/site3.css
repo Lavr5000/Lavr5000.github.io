@@ -580,6 +580,9 @@ ul,ol{margin:0;padding:0;list-style:none}
   .home4 .tariffs--3 .tariff{grid-row:span 4;grid-template-rows:subgrid;row-gap:20px}
 }
 .home4 .tariffs--3 + .tariff-legal{margin-top:20px}
+.home4 .tariffs--3 + .pokaz-card{margin-top:24px}
+.home4 .pokaz-card + .tariff-legal{margin-top:20px}
+.pokaz-card{gap:10px}
 
 /* free apps strip over the home hero (PO 06.12 / 07.12 Р-1-А): one line on desktop, <= 220 px at 390 px */
 .free-apps{position:relative;z-index:2;background:var(--ink-deep);border-bottom:1px solid var(--line-ink);color:var(--on-ink-2)}
