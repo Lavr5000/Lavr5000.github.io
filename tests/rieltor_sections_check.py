@@ -53,7 +53,7 @@ Checks (ids printed as `  ok   S<n>` / `  FAIL S<n>: <reason>`):
   S3  the catalog sha256 is 3c84ebf28499... (another hash: fail until the references are updated); the grid sequence
       equals the recorded one; section headings h2, card titles h3; ids unique; no unknown service; data-build=ok;
       every card exactly once; the headings carry the ids prodazha/arenda with tabindex=-1, the static anchors are gone.
-  S4  «Аренда» holds exactly yurproverka-arenda, arenda and invest-podbor (in this order; the «скоро» stub ends the
+  S4  «Аренда» holds exactly yurproverka-arenda, arenda, stavka-arendy and invest-podbor (in this order; the «скоро» stub ends the
       section only in a catalog without yurproverka-arenda, see S9), the stub title is right; a «скоро» card has no
       link, no button and no «₽» (the stub also no term).
   S5  click and Enter at 1440 and 390, Chromium and WebKit: the right address, the heading under the header and inside
@@ -962,7 +962,7 @@ class Run:
                 sec.append(k)
             got = [(k["kind"], k["id"]) for k in sec]
             # the order of the catalog: yurproverka-arenda is its 3rd service; no stub while the catalog has it (S9)
-            if got != [("card", "yurproverka-arenda"), ("card", "arenda"), ("card", "invest-podbor")]:
+            if got != [("card", "yurproverka-arenda"), ("card", "arenda"), ("card", "stavka-arendy"), ("card", "invest-podbor")]:
                 self.fail("S4", f"«Аренда» holds {got}")
             stubs = [k for k in sec if k["kind"] == "stub"]
             if stubs:
