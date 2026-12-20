@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Анкета для объявления о сдаче квартиры</title>
+<style>
+:root { --ink:#16191d; --muted:#5b6572; --line:#d5dae0; --bg:#f6f7f9; --card:#fff; --accent:#0b6b5f; --accent-ink:#fff;
+        --red:#b42318; --redbg:#fdecea; --amb:#8a5a00; --ambbg:#fff4e0; --gray:#475467; --graybg:#eef1f4; --on:#e3f4f1; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --ink:#e8eaed; --muted:#a3abb5; --line:#30363d; --bg:#121417; --card:#1b1f24; --accent:#4fbfae; --accent-ink:#0c1a18;
+  --red:#ff8a80; --redbg:#3a1c1a; --amb:#ffc56b; --ambbg:#3a2c12; --gray:#c3cad3; --graybg:#262b31; --on:#16332f; color-scheme:dark; } }
+:root[data-theme="dark"] { --ink:#e8eaed; --muted:#a3abb5; --line:#30363d; --bg:#121417; --card:#1b1f24; --accent:#4fbfae; --accent-ink:#0c1a18;
+  --red:#ff8a80; --redbg:#3a1c1a; --amb:#ffc56b; --ambbg:#3a2c12; --gray:#c3cad3; --graybg:#262b31; --on:#16332f; color-scheme:dark; }
+* { box-sizing:border-box; }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; padding:0 14px 190px; font:16px/1.5 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width:960px; margin:0 auto; }
+header { padding-block:18px 4px; }
+.topline { display:flex; justify-content:flex-end; margin-bottom:4px; }
+.ghost { min-height:38px; padding:4px 12px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--muted); font:inherit; font-size:13px; cursor:pointer; }
+h1 { font-size:25px; line-height:1.22; margin:0 0 6px; text-wrap:balance; letter-spacing:-.01em; }
+.sub { color:var(--muted); font-size:15px; margin:0 0 4px; }
+.card, .notice, .errpanel, .resultpanel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 14px; margin-block:12px; }
+.notice p { margin:0 0 6px; font-size:14px; }
+.notice p:last-child { margin-bottom:0; }
+.notice .warn { background:var(--ambbg); color:var(--amb); border-radius:8px; padding:8px 10px; font-weight:600; }
+.small { font-size:13px; }
+.muted { color:var(--muted); }
+.errpanel { border:2px solid var(--red); background:var(--redbg); }
+.errpanel h2 { margin:0 0 4px; font-size:18px; color:var(--red); }
+.errpanel p { margin:0 0 4px; font-size:14px; color:var(--red); font-weight:600; }
+.errpanel ul { margin:4px 0 0; padding-left:20px; }
+.errpanel li { margin:3px 0; font-size:14px; color:var(--ink); overflow-wrap:anywhere; }
+.resultpanel { border:2px solid var(--accent); }
+.resultpanel.manual { border-color:var(--amb); }
+.resultpanel h2 { margin:0 0 6px; font-size:24px; line-height:1.2; color:var(--accent); text-wrap:balance; }
+.resultpanel.manual h2 { color:var(--amb); }
+.resultpanel p { margin:0 0 10px; font-size:15px; }
+.outbox { width:100%; min-width:0; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font:14px/1.5 ui-monospace,Consolas,"Courier New",monospace; resize:vertical; }
+.resbtns { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-top:10px; }
+.sec { min-height:44px; padding:6px 14px; border:1px solid var(--accent); border-radius:10px; background:var(--card); color:var(--accent); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+h2.grp { font-size:17px; line-height:1.3; margin:20px 2px 4px; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+h2.grp .cnt { font-size:13px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums; }
+.fields { display:grid; grid-template-columns:1fr; gap:10px; }
+.field { margin:0; padding:12px 14px 14px; scroll-margin-top:14px; scroll-margin-bottom:170px; }
+.field.err { border:2px solid var(--red); padding:11px 13px 13px; }
+.ftop { display:block; }
+.flabel { display:block; font-weight:600; font-size:16px; line-height:1.3; overflow-wrap:anywhere; }
+.fhint { margin:3px 0 9px; font-size:13px; line-height:1.4; color:var(--muted); overflow-wrap:anywhere; }
+.in { display:block; width:100%; min-width:0; min-height:46px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--ink); font:inherit; font-size:16px; }
+textarea.in { resize:vertical; min-height:66px; line-height:1.4; }
+.in::placeholder { color:var(--muted); opacity:.65; }
+.in:focus-visible, .pill:focus-visible, .chip:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+.field.err .in { border-color:var(--red); }
+.ferr { margin:8px 0 0; font-size:13px; line-height:1.4; font-weight:600; color:var(--red); overflow-wrap:anywhere; }
+.choices { display:flex; flex-wrap:wrap; gap:8px; }
+.pill { min-height:44px; padding:6px 14px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--ink); font:inherit; font-size:15px; cursor:pointer; }
+.pill.on { border-color:var(--accent); background:var(--on); font-weight:700; }
+.field.err .pill { border-color:var(--red); }
+.depnote { margin:8px 0 0; font-size:13px; font-weight:600; color:var(--accent); }
+.chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.chip { min-height:36px; padding:3px 11px; border:1px dashed var(--line); border-radius:999px; background:transparent; color:var(--muted); font:inherit; font-size:13px; cursor:pointer; }
+.chip.set { border-style:solid; }
+.other { margin-top:10px; }
+.otherlabel { display:block; font-size:13px; color:var(--muted); margin-bottom:4px; }
+details.optbox { margin-top:16px; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+details.optbox > summary { list-style:none; cursor:pointer; padding:14px 14px; font-weight:700; font-size:16px; display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:52px; }
+details.optbox > summary::-webkit-details-marker { display:none; }
+details.optbox > summary .ocnt { font-size:13px; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums; }
+details.optbox > summary::after { content:"+"; font-size:22px; line-height:1; color:var(--accent); font-weight:600; }
+details.optbox[open] > summary::after { content:"–"; }
+details.optbox > summary > span.osum { flex:1 1 auto; min-width:0; }
+details.optbox[open] > summary { border-bottom:1px solid var(--line); }
+.optbody { padding:0 12px 12px; }
+.grpnote { margin:10px 2px; color:var(--muted); font-size:13px; }
+.bar { position:fixed; left:0; right:0; bottom:0; z-index:10; background:var(--card); border-top:1px solid var(--line); box-shadow:0 -4px 18px rgba(0,0,0,.08); padding:8px 14px calc(8px + env(safe-area-inset-bottom, 0px)); }
+.barin { max-width:960px; margin:0 auto; display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; }
+.progrow { flex:1 1 100%; min-width:0; }
+.progtext { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 8px; font-size:13px; font-weight:700; margin-bottom:5px; }
+.progtext .muted { font-weight:500; font-size:12px; }
+.prog { height:8px; border-radius:999px; background:var(--graybg); overflow:hidden; }
+.progfill { height:100%; width:0; border-radius:999px; background:var(--accent); }
+.barBtns { flex:1 1 100%; display:flex; gap:8px; align-items:stretch; }
+.primary { flex:1 1 auto; min-height:48px; padding:8px 16px; border:1px solid var(--accent); border-radius:10px; background:var(--accent); color:var(--accent-ink); font:inherit; font-size:16px; font-weight:700; cursor:pointer; }
+.reset { flex:0 0 auto; min-height:48px; padding:8px 14px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--muted); font:inherit; font-size:14px; cursor:pointer; }
+.status { flex:1 1 100%; margin:0; font-size:13px; color:var(--muted); overflow-wrap:anywhere; }
+.status:empty { display:none; }
+@media (min-width: 760px) {
+  body { padding:0 20px 140px; }
+  header { padding-top:24px; }
+  h1 { font-size:28px; }
+  .card, .notice, .errpanel, .resultpanel { padding:16px 18px; }
+  .fields { grid-template-columns:1fr 1fr; gap:12px; }
+  .field textarea.in { min-height:74px; }
+  .progrow { flex:1 1 300px; }
+  .barBtns { flex:0 0 auto; }
+  .primary { flex:0 0 auto; padding-inline:22px; }
+  details.optbox > summary { padding:14px 18px; }
+  .optbody { padding:0 16px 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pill, .in, .chip, .field { transition:background .12s, border-color .12s; }
+}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="topline">
+    <button type="button" id="themeBtn" class="ghost" aria-label="Переключить светлую и тёмную тему">Тёмная тема</button>
+  </div>
+  <h1>Анкета для объявления о сдаче квартиры</h1>
+  <p class="sub">Ответьте на вопросы, нажмите «Скопировать ответы» внизу и вставьте текст в чат бота.</p>
+</header>
+<main class="wrap">
+  <section class="notice" aria-label="Важно">
+    <p><strong>Страница ничего не отправляет:</strong> ответы и черновик остаются только на вашем устройстве. Счётчиков и рекламы здесь нет.</p>
+    <p class="warn"><strong>Не пишите в ответах</strong> телефон, почту, ссылки, мессенджеры и номер квартиры — для объявления они не нужны. Страница проверит ответы перед копированием.</p>
+    <p class="muted small">Черновик сохраняется в этом браузере. Кнопка «Очистить» внизу удаляет его.</p>
+  </section>
+
+  <section id="resultPanel" class="resultpanel" hidden aria-live="polite">
+    <h2 id="resTitle">Вернитесь в чат и вставьте</h2>
+    <p id="resSub"></p>
+    <textarea id="outBox" class="outbox" readonly rows="7" aria-label="Текст ответов для вставки в чат"></textarea>
+    <div class="resbtns">
+      <button type="button" id="selectBtn" class="sec">Выделить весь текст</button>
+    </div>
+  </section>
+
+  <section id="errPanel" class="errpanel" role="alert" hidden>
+    <h2>Пока нельзя скопировать</h2>
+    <p id="errLead">Исправьте, пожалуйста:</p>
+    <ul id="errList"></ul>
+  </section>
+
+  <form id="form" novalidate autocomplete="off">
+    <h2 class="grp" id="reqHead">Обязательные вопросы <span class="cnt" id="reqCnt">заполнено 0 из 13</span></h2>
+    <div class="fields" id="reqFields"></div>
+    <details class="optbox" id="optBox">
+      <summary><span class="osum">Дополнительно — по желанию</span><span class="ocnt" id="optCnt">заполнено 0 из 9</span></summary>
+      <div class="optbody">
+        <p class="grpnote">Эти вопросы можно пропустить: пустое поле не попадёт в ответы.</p>
+        <div class="fields" id="optFields"></div>
+      </div>
+    </details>
+  </form>
+</main>
+
+<div class="bar" id="bar">
+  <div class="barin">
+    <div class="progrow">
+      <div class="progtext"><span id="progText">Заполнено 0 из 13 обязательных</span><span id="progOpt" class="muted"></span></div>
+      <div class="prog" id="progBar" role="progressbar" aria-valuemin="0" aria-valuemax="13" aria-valuenow="0" aria-label="Заполнено обязательных вопросов"><div class="progfill" id="progFill"></div></div>
+    </div>
+    <div class="barBtns">
+      <button type="button" id="copyBtn" class="primary">Скопировать ответы</button>
+      <button type="button" id="clearBtn" class="reset">Очистить</button>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var FORM_LABEL = 'Анкета «Объявление о сдаче квартиры» · форма v1';
+  var MAX_LEN = 4000;                         // предел текста одного сообщения MAX
+  var DRAFT_KEY = 'obyavlenie-anketa-v1-draft';
+  var THEME_KEY = 'obyavlenie-anketa-v1-theme';
+  var REQ_TOTAL = 13;
+  var OPT_TOTAL = 9;
+
+  // Вопросы. key — ключ ровно из blank.questions() (obyavlenie_arenda_blank.py);
+  // label — короткая постоянная подпись: она же видимый вопрос, она же префикс строки «label: ответ»
+  // (отдельно от подсказки hint; в label нет двоеточий, разбор — по точному префиксу label + ":").
+  var QUESTIONS = [
+    { key: 'city', label: 'Город', req: true, type: 'text', max: 60, ph: 'Тольятти',
+      hint: 'Где сдаётся квартира. Например: Тольятти' },
+    { key: 'rooms', label: 'Сколько комнат', req: true, type: 'rooms',
+      hint: 'Если комнат 6–10, выберите «6–10» и укажите число.',
+      choices: [['0', 'Студия'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['custom', '6–10']],
+      otherLabel: 'Число комнат (от 6 до 10)', otherPh: '7' },
+    { key: 'area', label: 'Площадь, м²', req: true, type: 'text', max: 6, ph: '36', inputmode: 'decimal',
+      hint: 'Число от 8 до 500, например 36' },
+    { key: 'floor', label: 'Этаж', req: true, type: 'text', max: 4, ph: '5', inputmode: 'numeric',
+      hint: 'Номер этажа, например 5' },
+    { key: 'floors', label: 'Этажей в доме', req: false, type: 'text', max: 4, ph: '9', inputmode: 'numeric',
+      hint: 'Например 9. Можно оставить пустым' },
+    { key: 'furniture', label: 'Мебель, которая остаётся', req: true, type: 'textarea', max: 300,
+      ph: 'диван, кровать, шкаф',
+      hint: 'Перечислите через запятую. Если мебели нет — нажмите «Нет» или напишите «нет».',
+      chips: [{ add: 'Диван' }, { add: 'Кровать' }, { add: 'Шкаф' }, { add: 'Стол' }, { add: 'Стулья' }, { add: 'Кресло' }, { set: 'нет', label: 'Нет' }] },
+    { key: 'appliances', label: 'Техника, которая остаётся и работает', req: true, type: 'textarea', max: 300,
+      ph: 'холодильник, стиральная машина',
+      hint: 'Перечислите через запятую, что остаётся и работает. Если техники нет — нажмите «Нет» или напишите «нет».',
+      chips: [{ add: 'Холодильник' }, { add: 'Стиральная машина' }, { add: 'Плита' }, { add: 'Телевизор' }, { add: 'Микроволновка' }, { add: 'Кондиционер' }, { add: 'Посудомоечная машина' }, { add: 'Бойлер' }, { set: 'нет', label: 'Нет' }] },
+    { key: 'transport', label: 'Остановка или как добраться', req: false, type: 'text', max: 120,
+      ph: 'остановка «Центральный рынок»', hint: 'Например: остановка «Центральный рынок», 5 минут пешком' },
+    { key: 'who_people', label: 'Сколько человек', req: true, type: 'text', max: 60,
+      ph: '1–2 человека', hint: 'Сколько человек собственник готов пустить. Например: 1–2 человека или семья с ребёнком',
+      chips: [{ add: '1' }, { add: '2' }, { add: '3' }, { add: '4' }] },
+    { key: 'who_kids', label: 'Можно с детьми?', req: true, type: 'choice',
+      hint: 'Выберите: да, нет или обсуждается', choices: [['да', 'да'], ['нет', 'нет'], ['обсуждается', 'обсуждается']] },
+    { key: 'who_pets', label: 'Можно с животными?', req: true, type: 'choice',
+      hint: 'Выберите: да, нет или обсуждается', choices: [['да', 'да'], ['нет', 'нет'], ['обсуждается', 'обсуждается']] },
+    { key: 'rent', label: 'Плата в месяц, руб.', req: true, type: 'text', max: 8, ph: '25000', inputmode: 'numeric',
+      hint: 'Целое число от 3 000 до 2 000 000, например 25000' },
+    { key: 'utilities', label: 'ЖКУ', req: true, type: 'textarea', max: 200,
+      ph: 'наниматель по счётчикам, около 3 000',
+      hint: 'Кто платит и примерно сколько. Например: наниматель по счётчикам, около 3 000' },
+    { key: 'deposit', label: 'Залог, руб.', req: true, type: 'deposit',
+      hint: 'Выберите вариант или введите сумму. 50 % и 100 % считаются от платы в месяц.',
+      choices: [['0', 'Без залога'], ['50 %', '50 %'], ['100 %', '100 %'], ['custom', 'Своя сумма']],
+      otherLabel: 'Сумма залога, руб.', otherPh: '25000' },
+    { key: 'commission', label: 'Комиссия агента', req: true, type: 'text', max: 120,
+      ph: 'арендатор, 50 % от месячной платы',
+      hint: 'Кто платит и сколько. Если комиссии нет — нажмите «Нет» или напишите «нет».',
+      chips: [{ set: 'нет', label: 'Нет' }] },
+    { key: 'term', label: 'Срок и продление', req: false, type: 'text', max: 120,
+      ph: '11 месяцев с продлением', hint: 'Например: 11 месяцев с продлением. Если не заполнить — в тексте будет «на 11 месяцев».' },
+    { key: 'rules', label: 'Что нельзя', req: false, type: 'text', max: 200,
+      ph: 'курение нельзя', hint: 'Курение, субаренда, регистрация. Например: курение нельзя. Можно оставить пустым.' },
+    { key: 'repair', label: 'Ремонт словами факта', req: false, type: 'text', max: 200,
+      ph: 'косметический ремонт', hint: 'Только то, что есть на самом деле. Например: косметический ремонт.' },
+    { key: 'internet', label: 'Интернет', req: false, type: 'text', max: 120,
+      ph: 'Wi-Fi 100 Мбит/с', hint: 'Например: Wi-Fi 100 Мбит/с' },
+    { key: 'workplace', label: 'Рабочее место', req: false, type: 'text', max: 120,
+      ph: 'письменный стол у окна', hint: 'Например: письменный стол у окна' },
+    { key: 'view', label: 'Вид из окна', req: false, type: 'text', max: 120,
+      ph: 'на Волгу, окна на юг', hint: 'Например: на Волгу, окна на юг' },
+    { key: 'yard', label: 'Двор', req: false, type: 'text', max: 120,
+      ph: 'закрытый двор, детская площадка', hint: 'Например: закрытый двор, детская площадка' }
+  ];
+
+  // Тексты ошибок — те же строки, что отдаёт precheck_anketa (PRECHECK_EMPTY / PRECHECK_BAD).
+  var EMPTY_MSG = {
+    city: 'не указан город', rooms: 'не указано число комнат', area: 'не указана площадь', floor: 'не указан этаж',
+    furniture: 'не заполнено, какая мебель остаётся', appliances: 'не заполнено, какая техника остаётся',
+    who_people: 'не заполнено, на сколько человек сдаётся квартира', who_kids: 'не заполнено, можно ли с детьми',
+    who_pets: 'не заполнено, можно ли с животными', rent: 'не указана плата в месяц',
+    utilities: 'не заполнено, кто платит ЖКУ и сколько', deposit: 'не указан залог',
+    commission: 'не заполнено, кто платит комиссию'
+  };
+  var BAD_MSG = {
+    rooms: 'число комнат не похоже на число',
+    area: 'площадь не похожа на число',
+    floor: 'этаж не читается как номер или больше числа этажей в доме',
+    floors: 'число этажей в доме не читается или не совпадает с записью этажа',
+    rent: 'плата в месяц не похожа на сумму',
+    deposit: 'залог не похож на сумму',
+    who_kids: 'про детей нужен ответ «да», «нет» или «обсуждается»',
+    who_pets: 'про животных нужен ответ «да», «нет» или «обсуждается»'
+  };
+
+  // Контакты — по образцу strip_contacts из obyavlenie_arenda.py: телефон, почта, ссылка, мессенджер, номер квартиры.
+  var RE_PHONE = /(^|[^\d])(?:\+7|8)[\s\-().]*\d(?:[\s\-().]*\d){9,10}(?!\d)/;
+  var RE_EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+  var RE_URL = /(?:https?:\/\/|www\.)\S+|(?:t\.me|wa\.me|vk\.com)\/\S+/i;
+  var RE_MESS = /(^|[^а-яёa-z])(?:telegram|whatsapp|viber|телеграм[а-яё]*|вотсап[а-яё]*|ватсап[а-яё]*|вайбер[а-яё]*)(?![а-яёa-z])/i;
+  var RE_APT = /(?:квартира|кв\.?)\s*(?:№\s*)?\d+/i;
+  var RE_DANGLING = /(^|[^а-яёa-z])(?:тел\.?(?![а-яё])|телефон|звоните|пишите|напишите|электронн[а-яё]*\s+почт[а-яё]*)/i;
+
+  var state = {};
+  var STATE_KEYS = ['city', 'rooms_choice', 'rooms_custom', 'area', 'floor', 'floors', 'furniture', 'appliances',
+    'transport', 'who_people', 'who_kids', 'who_pets', 'rent', 'utilities', 'deposit_choice', 'deposit_custom',
+    'commission', 'term', 'rules', 'repair', 'internet', 'workplace', 'view', 'yard'];
+  STATE_KEYS.forEach(function (k) { state[k] = ''; });
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function trim(s) { return String(s == null ? '' : s).replace(/^\s+|\s+$/g, ''); }
+  function collapse(s) { return trim(String(s == null ? '' : s).replace(/\s+/g, ' ')); }
+  function numNorm(s) { return String(s || '').replace(/[\u00a0\u202f\s]/g, '').replace(',', '.'); }
+  function fmtRub(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+
+  function rawChoice(key) {
+    if (key === 'rooms') return state.rooms_choice === 'custom' ? trim(state.rooms_custom) : state.rooms_choice;
+    if (key === 'deposit') return state.deposit_choice === 'custom' ? trim(state.deposit_custom) : state.deposit_choice;
+    return '';
+  }
+
+  // Что попадёт в строку «label: ответ».
+  function outVal(key) {
+    if (key === 'rooms') { var rv = rawChoice('rooms'); return rv === '0' ? 'Студия' : rv; }
+    if (key === 'deposit') {
+      if (state.deposit_choice === '0') return 'Без залога';
+      if (state.deposit_choice === '50 %') return '50 %';
+      if (state.deposit_choice === '100 %') return '100 %';
+      if (state.deposit_choice === 'custom') return trim(state.deposit_custom);
+      return '';
+    }
+    return trim(state[key]);
+  }
+
+  function isTextKey(q) { return q.type === 'text' || q.type === 'textarea'; }
+
+  function rentValue() {
+    var r = trim(state.rent);
+    if (!/^\d+$/.test(r)) return null;
+    var n = parseInt(r, 10);
+    if (n < 3000 || n > 2000000) return null;
+    return n;
+  }
+  function depositShare(ch) {
+    var rent = rentValue();
+    if (rent === null) return null;
+    if (ch === '50 %') return Math.floor((rent * 50 + 50) / 100);
+    if (ch === '100 %') return rent;
+    return null;
+  }
+
+  // ---------------------------------------------------------------- разметка полей
+  function chipsHtml(q) {
+    var h = '<div class="chips" role="group" aria-label="Подсказки для поля «' + esc(q.label) + '»">';
+    q.chips.forEach(function (c) {
+      if (c.set !== undefined) {
+        h += '<button type="button" class="chip set" data-chip="' + q.key + '" data-set="' + esc(c.set) + '">' + esc(c.label) + '</button>';
+      } else {
+        h += '<button type="button" class="chip" data-chip="' + q.key + '" data-add="' + esc(c.add) + '">+ ' + esc(c.add) + '</button>';
+      }
+    });
+    return h + '</div>';
+  }
+
+  function controlHtml(q) {
+    var k = q.key, id = 'in-' + k;
+    if (q.type === 'choice' || q.type === 'rooms' || q.type === 'deposit') {
+      var h = '<div class="choices" id="g-' + k + '" role="group" aria-labelledby="l-' + k + '">';
+      q.choices.forEach(function (c) {
+        h += '<button type="button" class="pill" data-choice="' + k + '" data-val="' + esc(c[0]) + '" aria-pressed="false">' + esc(c[1]) + '</button>';
+      });
+      h += '</div>';
+      if (q.type === 'deposit') h += '<p class="depnote" id="depNote" hidden></p>';
+      if (q.type === 'rooms' || q.type === 'deposit') {
+        h += '<div class="other" id="w-' + k + '" hidden>' +
+             '<label class="otherlabel" for="in-' + k + '">' + esc(q.otherLabel) + '</label>' +
+             '<input class="in" id="in-' + k + '" data-bind="' + k + '_custom" type="text" inputmode="numeric" maxlength="' +
+             (k === 'rooms' ? '2' : '8') + '" placeholder="' + esc(q.otherPh) + '" autocomplete="off" aria-describedby="h-' + k + ' e-' + k + '">' +
+             '</div>';
+      }
+      return h;
+    }
+    if (q.type === 'textarea') {
+      var t = '<textarea class="in ta" id="' + id + '" data-bind="' + k + '" rows="2" maxlength="' + q.max + '" placeholder="' +
+              esc(q.ph || '') + '" autocomplete="off" aria-describedby="h-' + k + ' e-' + k + '"></textarea>';
+      return t + (q.chips ? chipsHtml(q) : '');
+    }
+    var inp = '<input class="in" id="' + id + '" data-bind="' + k + '" type="text" ' +
+              (q.inputmode ? 'inputmode="' + q.inputmode + '" ' : '') +
+              'maxlength="' + q.max + '" placeholder="' + esc(q.ph || '') + '" autocomplete="off" aria-describedby="h-' + k + ' e-' + k + '">';
+    return inp + (q.chips ? chipsHtml(q) : '');
+  }
+
+  function cardHtml(q) {
+    var k = q.key;
+    var isGroup = (q.type === 'choice' || q.type === 'rooms' || q.type === 'deposit');
+    var lab = isGroup
+      ? '<span class="flabel" id="l-' + k + '">' + esc(q.label) + '</span>'
+      : '<label class="flabel" id="l-' + k + '" for="in-' + k + '">' + esc(q.label) + '</label>';
+    return '<div class="card field" id="f-' + k + '" data-key="' + k + '">' +
+           '<div class="ftop">' + lab + '</div>' +
+           '<p class="fhint" id="h-' + k + '">' + esc(q.hint) + '</p>' +
+           controlHtml(q) +
+           '<p class="ferr" id="e-' + k + '" hidden></p>' +
+           '</div>';
+  }
+
+  function renderFields() {
+    var req = [], opt = [];
+    QUESTIONS.forEach(function (q) { (q.req ? req : opt).push(q); });
+    $('reqFields').innerHTML = req.map(cardHtml).join('');
+    $('optFields').innerHTML = opt.map(cardHtml).join('');
+  }
+
+  function updateDepositAmounts() {
+    var g = $('g-deposit'); if (!g) return;
+    var rent = rentValue();
+    var b50 = g.querySelector('.pill[data-val="50 %"]'), b100 = g.querySelector('.pill[data-val="100 %"]');
+    var a50 = depositShare('50 %');
+    if (b50) b50.textContent = a50 === null ? '50 %' : ('50 % · ' + fmtRub(a50) + ' ₽');
+    if (b100) b100.textContent = rent === null ? '100 %' : ('100 % · ' + fmtRub(rent) + ' ₽');
+    var note = $('depNote');
+    if (!note) return;
+    var ch = state.deposit_choice;
+    if (ch === '50 %' || ch === '100 %') {
+      var amt = depositShare(ch);
+      note.hidden = false;
+      note.textContent = amt === null
+        ? 'Укажите плату в месяц — и здесь покажется сумма залога.'
+        : ('Сумма залога: ' + fmtRub(amt) + ' ₽');
+    } else {
+      note.hidden = true;
+      note.textContent = '';
+    }
+  }
+
+  function syncControls() {
+    QUESTIONS.forEach(function (q) {
+      var k = q.key;
+      if (q.type === 'choice') {
+        var g = $('g-' + k); if (!g) return;
+        [].forEach.call(g.querySelectorAll('.pill'), function (b) {
+          var on = state[k] === b.getAttribute('data-val');
+          b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      } else if (q.type === 'rooms' || q.type === 'deposit') {
+        var mode = state[k + '_choice'];
+        var grp = $('g-' + k); if (!grp) return;
+        [].forEach.call(grp.querySelectorAll('.pill'), function (b) {
+          var on = mode === b.getAttribute('data-val');
+          b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        $('w-' + k).hidden = (mode !== 'custom');
+        $('in-' + k).value = state[k + '_custom'] || '';
+      } else {
+        var el = $('in-' + k); if (el) el.value = state[k] || '';
+      }
+    });
+    updateDepositAmounts();
+  }
+
+  // ---------------------------------------------------------------- проверка
+  function contactKind(v) {
+    if (RE_PHONE.test(v)) return 'телефон';
+    if (RE_EMAIL.test(v)) return 'почту';
+    if (RE_URL.test(v)) return 'ссылку';
+    if (RE_MESS.test(v)) return 'мессенджер';
+    if (RE_APT.test(v)) return 'номер квартиры';
+    if (RE_DANGLING.test(v)) return 'контакт для связи';
+    return '';
+  }
+
+  function hasErr(errs, key) {
+    for (var i = 0; i < errs.length; i++) if (errs[i].key === key) return true;
+    return false;
+  }
+
+  function collectErrors() {
+    var errs = [];
+    var floorN = null, floorsN = null;
+    function add(key, msg) { errs.push({ key: key, msg: msg }); }
+    QUESTIONS.forEach(function (q) {
+      var k = q.key;
+      var out = outVal(k);
+      if (q.req && !out) { add(k, EMPTY_MSG[k]); return; }
+      if (!out) return;
+      if (isTextKey(q)) {
+        var kind = contactKind(out);
+        if (kind) {
+          add(k, 'поле «' + q.label + '»: похоже на ' + kind + ' — уберите телефон, почту, ссылки, мессенджеры и номер квартиры');
+          return;
+        }
+      }
+      if (q.req && isTextKey(q) && !/[A-Za-zА-Яа-яЁё0-9]/.test(out)) { add(k, EMPTY_MSG[k]); return; }
+      if (k === 'rooms') {
+        var rr = rawChoice('rooms');
+        if (!/^\d+$/.test(rr)) { add(k, BAD_MSG[k]); return; }
+        var rn = parseInt(rr, 10);
+        if (rn < 0 || rn > 10) add(k, BAD_MSG[k]);
+      } else if (k === 'area') {
+        var a = numNorm(out);
+        if (!/^\d+(?:\.\d+)?$/.test(a)) { add(k, BAD_MSG[k]); return; }
+        var af = parseFloat(a);
+        if (!(af >= 8 && af <= 500)) add(k, BAD_MSG[k]);
+      } else if (k === 'floor') {
+        if (!/^\d+$/.test(out)) { add(k, BAD_MSG[k]); return; }
+        var fn = parseInt(out, 10);
+        if (fn < 1) add(k, BAD_MSG[k]); else floorN = fn;
+      } else if (k === 'floors') {
+        if (!/^\d+$/.test(out)) { add(k, BAD_MSG[k]); return; }
+        var fln = parseInt(out, 10);
+        if (fln < 1) add(k, BAD_MSG[k]); else floorsN = fln;
+      } else if (k === 'rent') {
+        if (!/^\d+$/.test(out)) { add(k, BAD_MSG[k]); return; }
+        var rt = parseInt(out, 10);
+        if (rt < 3000 || rt > 2000000) add(k, BAD_MSG[k]);
+      } else if (k === 'deposit') {
+        if (state.deposit_choice === 'custom') {
+          var dd = rawChoice('deposit');
+          if (!/^\d+$/.test(dd)) { add(k, BAD_MSG[k]); return; }
+          if (parseInt(dd, 10) < 0) add(k, BAD_MSG[k]);
+        }
+      } else if (k === 'who_kids' || k === 'who_pets') {
+        if (out !== 'да' && out !== 'нет' && out !== 'обсуждается') add(k, BAD_MSG[k]);
+      }
+    });
+    if (floorN !== null && floorsN !== null && floorN > floorsN && !hasErr(errs, 'floor')) {
+      add('floor', BAD_MSG.floor);
+    }
+    var txt = buildText();
+    if (txt.length > MAX_LEN) add(null, 'текст получился длиннее ' + MAX_LEN + ' знаков — сократите ответы');
+    return errs;
+  }
+
+  function setFieldInvalid(key, bad) {
+    var c = $('f-' + key); if (!c) return;
+    [].forEach.call(c.querySelectorAll('input,textarea'), function (el) {
+      if (bad) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
+    });
+    var grp = c.querySelector('.choices');
+    if (grp) { if (bad) grp.setAttribute('aria-invalid', 'true'); else grp.removeAttribute('aria-invalid'); }
+  }
+
+  function showErrors(errs, scroll) {
+    var list = $('errList');
+    list.innerHTML = '';
+    var byKey = {};
+    errs.forEach(function (e) {
+      if (e.key) (byKey[e.key] = byKey[e.key] || []).push(e.msg);
+      var li = document.createElement('li');
+      li.textContent = e.msg;
+      list.appendChild(li);
+    });
+    $('errPanel').hidden = false;
+    QUESTIONS.forEach(function (q) {
+      var card = $('f-' + q.key), ferr = $('e-' + q.key);
+      var m = byKey[q.key];
+      if (m && m.length) {
+        card.classList.add('err');
+        ferr.textContent = m.join('. ');
+        ferr.hidden = false;
+        setFieldInvalid(q.key, true);
+      } else {
+        card.classList.remove('err');
+        ferr.textContent = '';
+        ferr.hidden = true;
+        setFieldInvalid(q.key, false);
+      }
+    });
+    if (scroll) {
+      var firstKey = null;
+      for (var i = 0; i < errs.length; i++) if (errs[i].key) { firstKey = errs[i].key; break; }
+      if (firstKey) {
+        var c = $('f-' + firstKey);
+        var optBox = $('optBox');
+        if (optBox && optBox.contains(c)) optBox.open = true;
+        if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center' });
+        var ctl = c ? c.querySelector('input,textarea,button.pill') : null;
+        if (ctl) { try { ctl.focus({ preventScroll: true }); } catch (e) { try { ctl.focus(); } catch (e2) {} } }
+      } else if ($('errPanel').scrollIntoView) {
+        $('errPanel').scrollIntoView({ block: 'start' });
+      }
+    }
+  }
+
+  function hideErrors() {
+    $('errPanel').hidden = true;
+    $('errList').innerHTML = '';
+    QUESTIONS.forEach(function (q) {
+      var card = $('f-' + q.key), ferr = $('e-' + q.key);
+      if (card) card.classList.remove('err');
+      if (ferr) { ferr.textContent = ''; ferr.hidden = true; }
+      setFieldInvalid(q.key, false);
+    });
+  }
+
+  // ---------------------------------------------------------------- текст ответов, прогресс, черновик
+  function buildText() {
+    var lines = [FORM_LABEL];
+    QUESTIONS.forEach(function (q) {
+      var v = collapse(outVal(q.key));
+      if (v) lines.push(q.label.replace(/\?+$/, '') + ': ' + v);
+    });
+    return lines.join('\n');
+  }
+
+  function isMissingMsg(msg) {
+    for (var k in EMPTY_MSG) if (Object.prototype.hasOwnProperty.call(EMPTY_MSG, k) && EMPTY_MSG[k] === msg) return true;
+    return false;
+  }
+
+  function updateProgress() {
+    var n = 0, o = 0;
+    QUESTIONS.forEach(function (q) {
+      if (trim(outVal(q.key)) !== '') { if (q.req) n++; else o++; }
+    });
+    $('progText').textContent = 'Заполнено ' + n + ' из ' + REQ_TOTAL + ' обязательных';
+    $('progOpt').textContent = o ? '· дополнительно ' + o + ' из ' + OPT_TOTAL : '';
+    $('progFill').style.width = Math.round(n / REQ_TOTAL * 100) + '%';
+    $('progBar').setAttribute('aria-valuenow', String(n));
+    $('reqCnt').textContent = 'заполнено ' + n + ' из ' + REQ_TOTAL;
+    $('optCnt').textContent = 'заполнено ' + o + ' из ' + OPT_TOTAL;
+    updateDepositAmounts();
+  }
+
+  var draftTimer = null;
+  function saveDraft() {
+    if (draftTimer) clearTimeout(draftTimer);
+    draftTimer = setTimeout(function () {
+      draftTimer = null;
+      try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ v: 1, ts: Date.now(), a: state })); } catch (e) {}
+    }, 120);
+  }
+
+  function loadDraft() {
+    try {
+      var raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return false;
+      var d = JSON.parse(raw);
+      if (!d || d.v !== 1 || !d.a || typeof d.a !== 'object') return false;
+      STATE_KEYS.forEach(function (k) { if (typeof d.a[k] === 'string') state[k] = d.a[k]; });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function clearAll() {
+    STATE_KEYS.forEach(function (k) { state[k] = ''; });
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+    hideErrors();
+    hideResult();
+    syncControls();
+    updateProgress();
+    $('status').textContent = 'Черновик и ответы очищены.';
+  }
+
+  // ---------------------------------------------------------------- результат и копирование
+  function hideResult() {
+    $('resultPanel').hidden = true;
+    $('resultPanel').classList.remove('manual');
+  }
+
+  function showResult(mode, text) {
+    var panel = $('resultPanel');
+    panel.hidden = false;
+    panel.classList.toggle('manual', mode === 'manual');
+    $('outBox').value = text;
+    if (mode === 'manual') {
+      $('resTitle').textContent = 'Скопируйте вручную';
+      $('resSub').textContent = 'Браузер не дал доступ к буферу обмена. Текст ниже уже выделен — нажмите «Копировать» (на телефоне — долгое нажатие → «Копировать»), затем вернитесь в чат и вставьте его.';
+      $('status').textContent = 'Буфер недоступен — текст выделен, скопируйте вручную.';
+    } else {
+      $('resTitle').textContent = 'Вернитесь в чат и вставьте';
+      $('resSub').textContent = 'Ответы скопированы. В чате бота нажмите на поле ввода, вставьте текст и отправьте.';
+      $('status').textContent = 'Готово: ответы скопированы.';
+    }
+    if (panel.scrollIntoView) panel.scrollIntoView({ block: 'start' });
+    if (mode === 'manual') setTimeout(function () { selectOut(); }, 0);
+  }
+
+  function selectOut() {
+    var box = $('outBox');
+    try { box.focus(); box.select(); box.setSelectionRange(0, box.value.length); } catch (e) {}
+  }
+
+  function tryCopy(text) {
+    var finished = false;
+    var timer = null;
+    function done(mode) {
+      if (finished) return;
+      finished = true;
+      if (timer) clearTimeout(timer);
+      showResult(mode, text);
+    }
+    function legacy() {
+      if (finished) return;
+      var box = $('outBox');
+      box.value = text;
+      try { box.focus(); box.select(); box.setSelectionRange(0, text.length); } catch (e) {}
+      var ok = false;
+      try { ok = !!(document.execCommand && document.execCommand('copy')); } catch (e) { ok = false; }
+      done(ok ? 'exec' : 'manual');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      var p;
+      try { p = navigator.clipboard.writeText(text); } catch (e) { p = null; }
+      if (p && typeof p.then === 'function') {
+        timer = setTimeout(function () { if (!finished) legacy(); }, 1500);
+        p.then(function () { done('clipboard'); }, function () { legacy(); });
+      } else {
+        legacy();
+      }
+    } else {
+      legacy();
+    }
+  }
+
+  function copyAnswers() {
+    var errs = collectErrors();
+    if (errs.length) {
+      hideResult();
+      var missing = 0, other = 0;
+      errs.forEach(function (e) { if (isMissingMsg(e.msg)) missing++; else other++; });
+      var lead = 'Исправьте, пожалуйста:';
+      if (missing && !other) lead = 'Заполните обязательные вопросы:';
+      else if (!missing && other) lead = 'Исправьте отмеченные поля:';
+      else if (missing && other) lead = 'Заполните обязательные вопросы и исправьте отмеченные поля:';
+      $('errLead').textContent = lead;
+      showErrors(errs, true);
+      if (missing && other) $('status').textContent = 'Осталось заполнить: ' + missing + ' · ошибок: ' + other;
+      else if (missing) $('status').textContent = 'Осталось заполнить: ' + missing;
+      else $('status').textContent = 'Ошибки в ответах: ' + other + ' — исправьте отмеченные поля.';
+      return;
+    }
+    hideErrors();
+    var text = buildText();
+    $('outBox').value = text;
+    tryCopy(text);
+  }
+
+  // ---------------------------------------------------------------- тема
+  function setTheme(t, remember) {
+    document.documentElement.setAttribute('data-theme', t);
+    $('themeBtn').textContent = (t === 'dark') ? 'Светлая тема' : 'Тёмная тема';
+    if (remember) { try { localStorage.setItem(THEME_KEY, t); } catch (e) {} }
+  }
+
+  // ---------------------------------------------------------------- события
+  function afterChange() {
+    updateProgress();
+    $('status').textContent = '';
+    saveDraft();
+    if (!$('resultPanel').hidden) hideResult();
+    if (!$('errPanel').hidden) {
+      var errs = collectErrors();
+      if (errs.length) showErrors(errs, false); else hideErrors();
+    }
+  }
+
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (!el || !el.getAttribute) return;
+    var b = el.getAttribute('data-bind');
+    if (!b) return;
+    state[b] = el.value;
+    afterChange();
+  });
+
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    while (t && t !== document && !(t.classList && (t.classList.contains('pill') || t.classList.contains('chip')))) t = t.parentNode;
+    if (!t || t === document || !t.classList) return;
+    if (t.classList.contains('pill')) {
+      var key = t.getAttribute('data-choice'), val = t.getAttribute('data-val');
+      if (key === 'rooms' || key === 'deposit') state[key + '_choice'] = val;
+      else state[key] = val;
+      syncControls();
+      afterChange();
+    } else if (t.classList.contains('chip')) {
+      var ck = t.getAttribute('data-chip');
+      var field = $('in-' + ck);
+      if (!field) return;
+      if (t.getAttribute('data-set') !== null) {
+        field.value = t.getAttribute('data-set');
+      } else {
+        var add = t.getAttribute('data-add');
+        var cur = trim(field.value);
+        if (!cur) field.value = add;
+        else {
+          var parts = cur.split(',').map(function (s) { return trim(s).toLowerCase(); });
+          if (parts.indexOf(add.toLowerCase()) < 0) field.value = cur.replace(/[,;\s]+$/, '') + ', ' + add;
+        }
+      }
+      state[ck] = field.value;
+      afterChange();
+    }
+  });
+
+  $('copyBtn').addEventListener('click', copyAnswers);
+  $('clearBtn').addEventListener('click', clearAll);
+  $('selectBtn').addEventListener('click', function () {
+    selectOut();
+    $('status').textContent = 'Текст выделен — нажмите «Копировать».';
+  });
+  $('themeBtn').addEventListener('click', function () {
+    var cur = document.documentElement.getAttribute('data-theme');
+    setTheme(cur === 'dark' ? 'light' : 'dark', true);
+  });
+
+  // ---------------------------------------------------------------- старт
+  renderFields();
+  var savedTheme = '';
+  try { savedTheme = localStorage.getItem(THEME_KEY) || ''; } catch (e) {}
+  var initialTheme = (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme
+    : ((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
+  setTheme(initialTheme, false);
+  var restored = loadDraft();
+  syncControls();
+  updateProgress();
+  if (restored) $('status').textContent = 'Черновик восстановлен с этого устройства.';
+})();
+</script>
+</body>
+</html>
