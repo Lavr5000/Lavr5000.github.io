@@ -495,6 +495,14 @@
     if (href.indexOf('https://max.ru/') !== 0) return null;
     var t = tile('service', BOT_ONLY.id, true, BOT_ONLY.title);
     t.appendChild(el('p', 'rl-note', BOT_ONLY.note));
+    var demo = window.AVDemo;
+    if (demo && typeof demo.open === 'function' && (!demo.has || demo.has('obyavlenie'))) {
+      var b = el('button', 'btn-line rl-btn-demo', 'Демонстрация услуги');
+      b.type = 'button';
+      b.setAttribute('aria-haspopup', 'dialog');
+      b.addEventListener('click', function () { demo.open('obyavlenie', href); });
+      t.appendChild(b);
+    }
     var r = el('div', 'rl-row');
     r.appendChild(el('span', 'rl-price', fmt(BOT_ONLY.price_kop)));
     var a = el('a', 'btn-pay rl-btn', BOT_ONLY.btn);

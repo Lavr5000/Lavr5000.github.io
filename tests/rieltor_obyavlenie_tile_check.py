@@ -186,6 +186,7 @@ def run_checks(js_text: str, shots_dir: Path | None) -> tuple[bool, int]:
                             forms: el.querySelectorAll('form').length,
                             inputs: el.querySelectorAll('input').length,
                             buttons: el.querySelectorAll('button').length,
+                            demoButtons: el.querySelectorAll('button.rl-btn-demo').length,
                             text: el.innerText,
                           };
                         }""",
@@ -201,7 +202,8 @@ def run_checks(js_text: str, shots_dir: Path | None) -> tuple[bool, int]:
                     assert lnk["href"] == EXPECTED_HREF, f"href={lnk['href']!r}"
                     assert "noopener" in lnk["rel"].split(), f"rel={lnk['rel']!r}"
                     assert "btn-pay" in lnk["cls"].split() and "rl-btn" in lnk["cls"].split(), f"cls={lnk['cls']!r}"
-                    assert info["forms"] == 0 and info["inputs"] == 0 and info["buttons"] == 0, f"extra controls: {info}"
+                    assert info["forms"] == 0 and info["inputs"] == 0, f"extra controls: {info}"
+                    assert info["buttons"] == 1 and info["demoButtons"] == 1, f"expected 1 demo button: {info}"
                     assert "Оплатить" not in info["text"], "unexpected Оплатить in tile"
                 finally:
                     v.close()
