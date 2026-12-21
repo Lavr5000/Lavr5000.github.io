@@ -141,8 +141,7 @@ SECTION_KEYS = ["prodazha", "arenda", "drugie"]
 # not built while the catalog has the service (it is checked in S9). Update only together with a checked catalog update.
 S3_GRID = [("h", "prodazha"), ("card", "spravka-cena"), ("card", "yurproverka"), ("card", "foto-plan"),
            ("card", "dkp"), ("card", "predv-dkp"), ("h", "arenda"), ("card", "yurproverka-arenda"),
-           ("card", "arenda"), ("card", "stavka-arendy"), ("card", "invest-podbor"), ("card", "obyavlenie-arenda"),
-           ("h", "drugie"),
+           ("card", "arenda"), ("card", "stavka-arendy"), ("card", "invest-podbor"), ("h", "drugie"),
            ("card", "paket-5"), ("card", "kontent-socseti"), ("card", "razmeshchenie"),
            ("card", "podbor-banka"), ("card", "setup-rieltor")]
 S3_IDS = [k for t, k in S3_GRID if t == "card"]
@@ -325,8 +324,6 @@ def expected_grid(cat: dict) -> list[tuple[str, str | None]]:
             sec["prodazha"].append(("card", i))
         else:
             sec["drugie"].append(("card", i))
-    if not any(k == "service" and i == "obyavlenie-arenda" for k, i in built_order(cat)):
-        sec["arenda"].append(("card", "obyavlenie-arenda"))
     if not any(k == "service" and i == STUB_ID for k, i in built_order(cat)):
         sec["arenda"].append(("stub", None))
     out = list(top)
@@ -935,10 +932,10 @@ class Run:
         if g["dup"]:
             self.fail("S3", f"repeated ids: {sorted(set(g['dup']))}")
         known = {s["id"] for s in self.t.cat["services"]}
-        unknown = [k["id"] for k in g["kids"] if k["kind"] == "card" and k["dkind"] == "service" and k["id"] not in set(SALE + RENT + ["obyavlenie-arenda"])]
+        unknown = [k["id"] for k in g["kids"] if k["kind"] == "card" and k["dkind"] == "service" and k["id"] not in set(SALE + RENT)]
         if unknown:
             self.fail("S3", f"unknown services: {unknown}")
-        built = built_order(self.t.cat) + [("service", "obyavlenie-arenda")]
+        built = built_order(self.t.cat)
         for kind, i in built:
             n = sum(1 for k in g["kids"] if k["kind"] == "card" and k["id"] == i and k["dkind"] == kind)
             if n != 1:
@@ -964,7 +961,7 @@ class Run:
                 sec.append(k)
             got = [(k["kind"], k["id"]) for k in sec]
             # the order of the catalog: yurproverka-arenda is its 3rd service; no stub while the catalog has it (S9)
-            if got != [("card", "yurproverka-arenda"), ("card", "arenda"), ("card", "stavka-arendy"), ("card", "invest-podbor"), ("card", "obyavlenie-arenda")]:
+            if got != [("card", "yurproverka-arenda"), ("card", "arenda"), ("card", "stavka-arendy"), ("card", "invest-podbor")]:
                 self.fail("S4", f"«Аренда» holds {got}")
             stubs = [k for k in sec if k["kind"] == "stub"]
             if stubs:
@@ -1328,8 +1325,7 @@ class Run:
         exp = expected_grid(cat)
         if seq != exp:
             self.fail("S9", f"{name}: grid {seq} != expected {exp}")
-        exp_built = built_order(cat) + ([] if any(s["id"] == "obyavlenie-arenda" for s in cat["services"]) else [("service", "obyavlenie-arenda")])
-        for kind, i in exp_built:
+        for kind, i in built_order(cat):
             n = sum(1 for k in g["kids"] if k["kind"] == "card" and k["id"] == i and k["dkind"] == kind)
             if n != 1:
                 self.fail("S9", f"{name}: card {kind}:{i} appears {n} times")
@@ -1433,13 +1429,11 @@ class Run:
             self.safe("S12", name, self._s12_one, br, name)
 
     def _s12_one(self, br, name):
-        files = self.t.files(name)
-        v = self.view(br, files=files)
+        v = self.view(br, files=self.t.files(name))
         try:
             v.goto()
             n = v.pg.evaluate("document.querySelectorAll('#uslugi-tiles [data-uslugi-id]').length")
-            has_bot_only = b"BOT_ONLY" in files.get("rieltor/rieltor.js", b"")
-            want = len(built_order(self.t.cat)) + (1 if has_bot_only else 0)
+            want = len(built_order(self.t.cat))
             if n != want:
                 self.fail("S12", f"{name}: {n} cards (expected {want})")
             items = open_items(self.t.cat)
@@ -1503,7 +1497,7 @@ class Run:
             self.fail("S13", f"{name}: no console code «rieltor-sections: {code}» (got {warns[:3]})")
         if g["dup"]:
             self.fail("S13", f"{name}: repeated ids {sorted(set(g['dup']))}")
-        built = built_order(self.t.cat) + ([("service", "obyavlenie-arenda")] if build == "ok" else [])
+        built = built_order(self.t.cat)
         if build == "fallback":
             if g["kids"] or not g["fallback"]:
                 self.fail("S13", f"{name}: {len(g['kids'])} grid children, static list {g['fallback']}")
