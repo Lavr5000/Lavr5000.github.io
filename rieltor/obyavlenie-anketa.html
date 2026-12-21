@@ -266,8 +266,8 @@ details.optbox[open] > summary { border-bottom:1px solid var(--line); }
   var RE_EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
   var RE_URL = /(?:https?:\/\/|www\.)\S+|(?:t\.me|wa\.me|vk\.com)\/\S+/i;
   var RE_MESS = /(^|[^а-яёa-z])(?:telegram|whatsapp|viber|телеграм[а-яё]*|вотсап[а-яё]*|ватсап[а-яё]*|вайбер[а-яё]*)(?![а-яёa-z])/i;
-  var RE_APT = /(?:квартира\s*№\s*\d*|кв\.(?!\s*м(?:етр\w*)?(?![а-яё]))\s*\d*)/i;
-  var RE_DANGLING = /(^|[^а-яёa-z])(?:тел\.?(?![а-яё])|телефон|звоните|пиши(?:те)?|напишите|электронн[а-яё]*\s+почт[а-яё]*)(?![а-яё])/i;
+  var RE_APT = /(?:квартира\s*№\s*\d*|квартира\s+\d+|кв\.?(?!\s*м(?:етр[а-яё]*)?(?![а-яё]))\s*(?:№\s*)?\d+|кв\.(?!\s*м(?:етр[а-яё]*)?(?![а-яё]))\s*(?:№\s*)?\d*)/i;
+  var RE_DANGLING = /(^|[^а-яёa-z])(?:тел\.?(?![а-яё])|телефон[а-яё]*|звоните|пиши(?:те)?|напишите|электронн[а-яё]*\s+почт[а-яё]*)(?![а-яё])/i;
   var STOP_PHRASES = [
     'без посредников',
     'только славянам',
@@ -313,7 +313,7 @@ details.optbox[open] > summary { border-bottom:1px solid var(--line); }
   function isTextKey(q) { return q.type === 'text' || q.type === 'textarea'; }
 
   function rentValue() {
-    var r = trim(state.rent);
+    var r = stripSpaces(state.rent);
     if (!/^\d+$/.test(r)) return null;
     var n = parseInt(r, 10);
     if (n < 3000 || n > 2000000) return null;
@@ -449,7 +449,7 @@ details.optbox[open] > summary { border-bottom:1px solid var(--line); }
   }
 
   function stopPhrase(v) {
-    var low = String(v || '').toLowerCase();
+    var low = collapse(v).toLowerCase().replace(/ё/g, 'е');
     for (var i = 0; i < STOP_PHRASES.length; i++) {
       if (low.indexOf(STOP_PHRASES[i]) !== -1) return STOP_PHRASES[i];
     }
@@ -480,7 +480,7 @@ details.optbox[open] > summary { border-bottom:1px solid var(--line); }
           add(k, 'поле «' + q.label + '»: похоже на ' + kind + ' — уберите телефон, почту, ссылки, мессенджеры и номер квартиры');
           return;
         }
-        var stop = stopPhrase(out);
+        var stop = stopPhrase(collapse(out));
         if (stop) {
           if (k === 'commission') {
             add(k, 'Комиссия агента: фразу «' + stop + '» площадки не принимают. Напишите «нет» или кто платит и сколько');

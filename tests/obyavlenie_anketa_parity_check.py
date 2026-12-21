@@ -83,7 +83,6 @@ INTENTIONAL_B_REASONS = {
     "deposit_negative": "страница не пропускает отрицательный залог",
     "floor_negative": "страница не пропускает отрицательный этаж (бот выцепляет цифру из '-1')",
     "rooms_negative": "страница не пропускает отрицательное число комнат",
-    "random_combo_intentional": "случайная комбинация задела одно из намеренных правил (контакты/стоп-слова/знаки/границы)",
 }
 
 CONTACT_PROBES = [
@@ -94,6 +93,49 @@ CONTACT_PROBES = [
     ("contact_apt_in_field", "кв. 12", "диван, квартира № 12"),
     ("contact_dangling_in_field", "звоните", "диван, звоните вечером"),
 ]
+
+
+def classify_intentional_b(data: dict) -> str | None:
+    """Classify per-field intentional Type-B reason without any blanket catch-all."""
+    req_text = ("furniture", "appliances", "who_people", "utilities", "commission")
+    all_text = req_text + ("transport", "term", "rules", "repair", "internet", "workplace", "view", "yard")
+    for fld in all_text:
+        val = str(data.get(fld) or "")
+        low = re.sub(r"\s+", " ", val).strip().lower().replace("ё", "е")
+        for phrase in bot_svc._STOPS:
+            if phrase in low:
+                return "stop_alone" if low == phrase else "stop_in_long_answer"
+        if re.search(r"(^|[^\d])(?:\+7|8)[\s\-().]*\d(?:[\s\-().]*\d){9,10}(?!\d)", val):
+            return "contact_phone_in_field"
+        if re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", val):
+            return "contact_email_in_field"
+        if re.search(r"(?:https?://|www\.)\S+|(?:t\.me|wa\.me|vk\.com)/\S+", val, re.I):
+            return "contact_url_in_field"
+        if re.search(r"(^|[^а-яёa-z])(?:telegram|whatsapp|viber|телеграм[а-яё]*|вотсап[а-яё]*|ватсап[а-яё]*|вайбер[а-яё]*)(?![а-яёa-z])", val, re.I):
+            return "contact_messenger_in_field"
+        if re.search(r"(?:квартира\s*№\s*\d*|квартира\s+\d+|кв\.?(?!\s*м(?:етр[а-яё]*)?(?![а-яё]))\s*(?:№\s*)?\d+|кв\.(?!\s*м(?:етр[а-яё]*)?(?![а-яё]))\s*(?:№\s*)?\d*)", val, re.I):
+            return "contact_apt_in_field"
+        if re.search(r"(^|[^а-яёa-z])(?:тел\.?(?![а-яё])|телефон[а-яё]*|звоните|пиши(?:те)?|напишите|электронн[а-яё]*\s+почт[а-яё]*)(?![а-яё])", val, re.I):
+            return "contact_dangling_in_field"
+    for fld in req_text + ("city",):
+        val = str(data.get(fld) or "").strip()
+        if val and not re.search(r"[A-Za-zА-Яа-яЁё0-9]", val):
+            return "no_alnum_only_punct_emoji"
+    area = re.sub(r"[\s\u00a0\u202f]+", "", str(data.get("area") or "")).replace(",", ".")
+    if re.fullmatch(r"\d+(?:\.\d+)?", area):
+        af = float(area)
+        if af < 8:
+            return "area_below_8"
+        if af > 500:
+            return "area_above_500"
+    rent = re.sub(r"[\s\u00a0\u202f]+", "", str(data.get("rent") or ""))
+    if re.fullmatch(r"\d+", rent):
+        rn = int(rent)
+        if rn < 3000:
+            return "rent_below_3000"
+        if rn > 2000000:
+            return "rent_above_2000000"
+    return None
 
 
 def build_cases() -> list[tuple[str, dict, str | None]]:
@@ -172,18 +214,36 @@ def build_cases() -> list[tuple[str, dict, str | None]]:
         ("caps", "ДИВАН, КРОВАТЬ, ШКАФ"),
         ("kvm_valid", "шкаф 2 кв. м, стол"),
         ("kvm_dot", "кухня 10 кв.м."),
+        ("kvm_10_space", "10 кв. м"),
+        ("kvm_10_dot", "10 кв.м"),
+        ("kvm_10_meters", "10 кв. метров"),
+        ("kvm_10_no_dot", "10 кв м"),
+        ("kvm_balcony", "балкон 3 кв. метра"),
         ("kv_bare", "кв."),
+        ("kv_12_space", "кв 12"),
+        ("kv_12_nospace", "кв12"),
+        ("kv_full_12", "квартира 12"),
+        ("kv_full_no12", "квартира №12"),
+        ("kv_dot_12", "кв. 12"),
         ("long_280", "диван, кровать, шкаф, " * 12),
     ]
     req_text = {"furniture", "appliances", "who_people", "utilities", "commission"}
+    apt_tags = {"kv_bare", "kv_12_space", "kv_12_nospace", "kv_full_12", "kv_full_no12", "kv_dot_12"}
     for fld in ["furniture", "appliances", "who_people", "utilities", "commission", "transport", "term", "rules", "repair", "internet", "workplace", "view", "yard"]:
         for tag, val in text_samples:
             bk = None
-            if tag == "kv_bare":
+            if tag in apt_tags:
                 bk = "contact_apt_in_field"
             elif tag in ("punct", "emoji_only") and fld in req_text:
                 bk = "no_alnum_only_punct_emoji"
             add(f"{fld}_{tag}", {fld: val}, bk)
+
+    # Extra probes from return-1
+    add("stop_double_space", {"commission": "без  посредников"}, "stop_alone")
+    add("stop_nbsp", {"commission": "без\u00a0посредников"}, "stop_alone")
+    add("dangling_po_telefonu", {"rules": "вопросы по телефону"}, "contact_dangling_in_field")
+    add("apt_mira_kv_12", {"transport": "ул. Мира 5, кв 12"}, "contact_apt_in_field")
+    add("apt_mira_kvartira_12", {"transport": "ул. Мира 5, квартира 12"}, "contact_apt_in_field")
 
     # _STOPS from bot (never hardcoded)
     for idx, phrase in enumerate(bot_svc._STOPS):
@@ -225,7 +285,7 @@ def build_cases() -> list[tuple[str, dict, str | None]]:
             # and in gate mode we only put clean random combos or classify known intentional B
             pass
         # Keep random combos free of intentional-B contacts/stops/bounds unless tagged
-        add(f"rand_{i}", patch, "random_combo_intentional")
+        add(f"rand_{i}", patch, classify_intentional_b(patch))
 
     return cases
 
@@ -387,7 +447,7 @@ def main(argv=None) -> int:
             for label, data, b_key in cases:
                 page_ok, out_text, field_errs = run_one(data)
                 if page_ok:
-                    if b_key and b_key != "random_combo_intentional":
+                    if b_key:
                         missed_b.append((label, b_key))
                     bot_errs = bot_svc.precheck_text(out_text)
                     if bot_errs:
@@ -464,6 +524,63 @@ def main(argv=None) -> int:
                 pg390.screenshot(path=str(args.shots / "anketa_390_bez_posrednikov.png"))
             ctx390.close()
             record("C6_no_js_foreign_and_390_no_overflow", not js_errors and not foreign_reqs and not overflow, f"js={js_errors} foreign={foreign_reqs} overflow={overflow}")
+
+            # C7: every contact/apt case blocked on 7679a3c is also blocked on the updated page
+            c7_probes = [
+                ("apt_kv_12", {**BASE_DATA, "transport": "ул. Мира 5, кв 12"}),
+                ("apt_kv12", {**BASE_DATA, "transport": "кв12"}),
+                ("apt_kvartira_12", {**BASE_DATA, "transport": "ул. Мира 5, квартира 12"}),
+                ("apt_kvartira_no12", {**BASE_DATA, "transport": "квартира №12"}),
+                ("apt_kv_dot_12", {**BASE_DATA, "transport": "ул. Мира 5, кв. 12"}),
+                ("phone", {**BASE_DATA, "furniture": "диван, +7 999 123-45-67"}),
+                ("email", {**BASE_DATA, "furniture": "test@example.com"}),
+                ("url", {**BASE_DATA, "furniture": "https://t.me/chat"}),
+                ("messenger", {**BASE_DATA, "furniture": "пишите в телеграм"}),
+                ("dangling_tel", {**BASE_DATA, "rules": "вопросы по телефону"}),
+                ("dangling_call", {**BASE_DATA, "rules": "звоните вечером"}),
+            ]
+            ctx_old = br.new_context(viewport={"width": 1440, "height": 900}, locale="ru-RU")
+            ctx_old.route("**/*", lambda r: r.fulfill(status=200, content_type="text/html; charset=utf-8", body=base_7679) if urlparse(r.request.url).path == PAGE else r.continue_())
+            pg_old = ctx_old.new_page()
+            pg_old.goto(base + PAGE, wait_until="domcontentloaded")
+            settle(pg_old)
+            c7_regressions = []
+            for pname, pdata in c7_probes:
+                old_ok = pg_old.evaluate("""(data) => {
+                  const clearBtn = document.getElementById('clearBtn');
+                  if (clearBtn) clearBtn.click();
+                  for (const [k, v] of Object.entries(data)) {
+                    if (Array.isArray(v)) {
+                      const [mode, val] = v;
+                      const grp = document.getElementById('g-' + k);
+                      const btn = grp && (grp.querySelector('.pill[data-val="' + mode + '"]') || grp.querySelector('.pill[data-val="' + val + '"]'));
+                      if (btn) btn.click();
+                    } else {
+                      const inp = document.getElementById('in-' + k);
+                      if (inp) { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+                    }
+                  }
+                  document.getElementById('copyBtn').click();
+                  return document.getElementById('errPanel').hidden;
+                }""", pdata)
+                new_ok, _, _ = run_one(pdata)
+                if not old_ok and new_ok:
+                    c7_regressions.append(pname)
+            ctx_old.close()
+            record("C7_no_regression_vs_7679a3c", not c7_regressions, f"regressions={c7_regressions!r}")
+
+            # C8: deposit button sums for rent="25 000" equal rent="25000"
+            def deposit_labels(rent_val: str) -> list[str]:
+                run_one({**BASE_DATA, "rent": rent_val})
+                return pg.evaluate("""() => [
+                  document.querySelector('#g-deposit .pill[data-val="50 %"]')?.textContent || '',
+                  document.querySelector('#g-deposit .pill[data-val="100 %"]')?.textContent || '',
+                  document.getElementById('depNote')?.textContent || '',
+                ]""")
+
+            d_plain = deposit_labels("25000")
+            d_spaced = deposit_labels("25 000")
+            record("C8_deposit_sums_with_spaced_rent", d_plain == d_spaced and "12 500" in d_spaced[0] and "25 000" in d_spaced[1], f"plain={d_plain!r} spaced={d_spaced!r}")
         finally:
             br.close()
 
