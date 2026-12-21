@@ -313,7 +313,16 @@ def main(argv=None) -> int:
     ap.add_argument("--audit", action="store_true", help="Print all Type A and Type B discrepancies without failing")
     ap.add_argument("--shots", type=Path, default=None)
     ap.add_argument("--html-file", type=Path, default=ROOT / "rieltor" / "obyavlenie-anketa.html")
+    ap.add_argument(
+        "--kit-dir",
+        type=Path,
+        default=Path("C:/Users/user/.claude/0 ProEKTi/client-agent-kit-nomer"),
+        help="Path to client-agent-kit checkout containing ad85933d _APT",
+    )
     args = ap.parse_args(argv)
+
+    kit_apt_sha = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=str(args.kit_dir)).decode("utf-8").strip()
+    print(f"KIT_APT dir={args.kit_dir} sha={kit_apt_sha}")
 
     html_text = args.html_file.read_bytes().decode("utf-8")
     cases = build_cases()
@@ -538,13 +547,18 @@ def main(argv=None) -> int:
                 ("messenger", {**BASE_DATA, "furniture": "пишите в телеграм"}),
                 ("dangling_tel", {**BASE_DATA, "rules": "вопросы по телефону"}),
                 ("dangling_call", {**BASE_DATA, "rules": "звоните вечером"}),
+                ("area_kvartira_36_m2", {**BASE_DATA, "repair": "квартира 36 м²"}),
+                ("area_kvartira_36_5_m2", {**BASE_DATA, "repair": "квартира 36,5 м²"}),
+                ("area_kv_36_m2", {**BASE_DATA, "repair": "кв. 36 м²"}),
             ]
+            area_not_apt_allowed = {"area_kvartira_36_m2", "area_kvartira_36_5_m2", "area_kv_36_m2"}
             ctx_old = br.new_context(viewport={"width": 1440, "height": 900}, locale="ru-RU")
             ctx_old.route("**/*", lambda r: r.fulfill(status=200, content_type="text/html; charset=utf-8", body=base_7679) if urlparse(r.request.url).path == PAGE else r.continue_())
             pg_old = ctx_old.new_page()
             pg_old.goto(base + PAGE, wait_until="domcontentloaded")
             settle(pg_old)
             c7_regressions = []
+            c7_area_exceptions = []
             for pname, pdata in c7_probes:
                 old_ok = pg_old.evaluate("""(data) => {
                   const clearBtn = document.getElementById('clearBtn');
@@ -565,8 +579,13 @@ def main(argv=None) -> int:
                 }""", pdata)
                 new_ok, _, _ = run_one(pdata)
                 if not old_ok and new_ok:
-                    c7_regressions.append(pname)
+                    if pname in area_not_apt_allowed:
+                        c7_area_exceptions.append((pname, "area_not_apt"))
+                    else:
+                        c7_regressions.append(pname)
             ctx_old.close()
+            if c7_area_exceptions:
+                print(f"  info C7_exceptions={c7_area_exceptions!r}")
             record("C7_no_regression_vs_7679a3c", not c7_regressions, f"regressions={c7_regressions!r}")
 
             # C8: deposit button sums for rent="25 000" equal rent="25000"
@@ -581,6 +600,76 @@ def main(argv=None) -> int:
             d_plain = deposit_labels("25000")
             d_spaced = deposit_labels("25 000")
             record("C8_deposit_sums_with_spaced_rent", d_plain == d_spaced and "12 500" in d_spaced[0] and "25 000" in d_spaced[1], f"plain={d_plain!r} spaced={d_spaced!r}")
+
+            # C9: page apt detection matches bot _APT from kit-dir (test_1, test_2, test_10) + no lookbehind
+            import importlib.util
+
+            def _load_mod(mod_name: str, mod_path: Path):
+                spec = importlib.util.spec_from_file_location(mod_name, str(mod_path))
+                mod = importlib.util.module_from_spec(spec)
+                assert spec and spec.loader
+                spec.loader.exec_module(mod)
+                return mod
+
+            kit_op = args.kit_dir / "operator"
+            if str(kit_op) not in sys.path:
+                sys.path.insert(0, str(kit_op))
+            kit_oa_ns = {
+                "__name__": "uslugi.services._kit_apt_check",
+                "__package__": "uslugi.services",
+                "__file__": str(args.kit_dir / "operator" / "uslugi" / "services" / "obyavlenie_arenda.py"),
+            }
+            exec(
+                compile(
+                    (args.kit_dir / "operator" / "uslugi" / "services" / "obyavlenie_arenda.py").read_text(encoding="utf-8"),
+                    "kit_obyavlenie_arenda.py",
+                    "exec",
+                ),
+                kit_oa_ns,
+            )
+            kit_apt = kit_oa_ns["_APT"]
+            kit_tests_dir = args.kit_dir / "tests"
+            if str(kit_tests_dir) not in sys.path:
+                sys.path.insert(0, str(kit_tests_dir))
+            t_nk = _load_mod("_kit_test_nomer_kv", kit_tests_dir / "test_obyavlenie_nomer_kvartiry.py")
+
+            starts = ["", "д.5 ", "ул. Мира 5 ", "ул. Мира 5, "]
+            records = ["кв.12", "кв. 12", "квартира № 12"]
+            tails = ["", ", 3 подъезд", " 3 подъезд", " подъезд 3", " спросить Анну", " с ремонтом", " (2 этаж)", "\nдомофон"]
+            c9_strings = (
+                [apt for apt, _num in t_nk.APT_CASES]
+                + list(t_nk.SAFE_CASES)
+                + [f"{st}{rec}{tl}" for st in starts for rec in records for tl in tails]
+            )
+            page_hits = pg.evaluate(
+                """(strings) => strings.map(s => {
+                  const inp = document.getElementById('in-furniture');
+                  inp.value = s;
+                  inp.dispatchEvent(new Event('input', { bubbles: true }));
+                  document.getElementById('copyBtn').click();
+                  const errs = Array.from(document.querySelectorAll('#errList li')).map(li => li.textContent || '');
+                  return errs.some(e => e.includes('похоже на номер квартиры'));
+                })""",
+                c9_strings,
+            )
+            # Restore valid form and take 390px screenshot of new apt error if --shots given
+            c9_mismatches = []
+            for s, pg_hit in zip(c9_strings, page_hits):
+                bot_hit = kit_apt.search(s) is not None
+                if pg_hit != bot_hit:
+                    c9_mismatches.append((s, pg_hit, bot_hit))
+            has_lookbehind = "(?<" in html_text
+            if args.shots:
+                args.shots.mkdir(parents=True, exist_ok=True)
+                pg.set_viewport_size({"width": 390, "height": 844})
+                run_one({**BASE_DATA, "transport": "ул. Мира 5, кв. 12, 3 подъезд"})
+                pg.locator("#errPanel").scroll_into_view_if_needed()
+                pg.screenshot(path=str(args.shots / "390_apt_error.png"), full_page=False)
+            record(
+                "C9_apt_parity_with_bot",
+                not c9_mismatches and not has_lookbehind,
+                f"mismatches={c9_mismatches[:5]!r} lookbehind={has_lookbehind}",
+            )
         finally:
             br.close()
 

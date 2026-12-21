@@ -266,7 +266,25 @@ details.optbox[open] > summary { border-bottom:1px solid var(--line); }
   var RE_EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
   var RE_URL = /(?:https?:\/\/|www\.)\S+|(?:t\.me|wa\.me|vk\.com)\/\S+/i;
   var RE_MESS = /(^|[^а-яёa-z])(?:telegram|whatsapp|viber|телеграм[а-яё]*|вотсап[а-яё]*|ватсап[а-яё]*|вайбер[а-яё]*)(?![а-яёa-z])/i;
-  var RE_APT = /(?:квартира\s*№\s*\d*|квартира\s+\d+|кв\.?(?!\s*м(?:етр[а-яё]*)?(?![а-яё]))\s*(?:№\s*)?\d+|кв\.(?!\s*м(?:етр[а-яё]*)?(?![а-яё]))\s*(?:№\s*)?\d*)/i;
+  var RE_APT_NUM = '\\d{1,4}(?:/\\d{1,3})?(?:(?!м(?![а-яё]))[а-яё](?![а-яё0-9])|[ \\u00a0](?!м(?![а-яё]))[а-яё](?=$|\\r|\\n|[;,)]|[.](?![а-яё\\d])))?';
+  var RE_APT_KV_NUM = '\\d{1,4}(?:/\\d{1,3})?(?:-(?!м(?![а-яё]))[а-яё](?![а-яё0-9])|(?!м(?![а-яё]))[а-яё](?![а-яё0-9])|[ \\u00a0](?!м(?![а-яё]))[а-яё](?=$|\\r|\\n|[;,)]|[.](?![а-яё\\d])))?';
+  var RE_APT_END = '(?=$|\\r|\\n|[;)]|\\s*\\(|[.,](?![а-яё\\d])(?!\\s*\\d+\\s*(?:и|,|-|комн))|(?:,\\s*|\\s+)(?:подъезд|домофон|код)(?![а-яёa-z0-9_]))';
+  var RE_APT_KV_END = '(?![.,]\\d|\\s+\\d{3}(?![а-яё0-9])|\\s*(?:[скм]?м(?:етр[а-яё]*)?(?![а-яё])|м\\s*[²2]|кв\\.?\\s*м|квадрат[а-яё]*|руб(?:л[а-яё]*)?|₽|тыс))(?![а-яё0-9/]|-[а-яё]{2})';
+  var RE_APT = new RegExp(
+    '(?:' +
+    'квартир(?:а|ы|е|у|ой)\\s*:?\\s*(?:№\\s*(?:' + RE_APT_KV_NUM + ')?|N\\s*' + RE_APT_KV_NUM + ')(?![а-яё0-9/])' +
+    '|кв(?:-р[аы])?\\.?\\s*:?\\s*(?:№\\s*(?:' + RE_APT_KV_NUM + ')?|N\\s*' + RE_APT_KV_NUM + ')(?![а-яё0-9/])' +
+    '|квартир(?:а|ы|е|у|ой)(?:\\s*:\\s*|\\s+)' + RE_APT_NUM + RE_APT_END +
+    '|кв-р[аы]\\.?\\s*(?::\\s*)?' + RE_APT_KV_NUM + RE_APT_KV_END +
+    '|кв\\.?\\s*(?::\\s*)?' + RE_APT_KV_NUM + RE_APT_KV_END +
+    '|кв\\.(?=$|\\r|\\n|[;,.)(](?!\\d)|\\s+(?!\\d|[скм]?м(?:етр[а-яё]*)?(?![а-яё])|квадрат[а-яё]*))' +
+    ')',
+    'gi'
+  );
+  var RE_APT_ADDR_BEFORE = /(?:(?:^|[\s,(])(?:д\.?|дом|ул\.?|улиц[а-яё]*|пр\.?|просп[а-яё]*|пер\.?|бул\.?|б-р|ш\.?|шоссе|корп\.?|стр\.?)|[А-ЯЁ][а-яё]{2,})\s*\d+\s+$/;
+  var RE_APT_NUM_BEFORE = /\d+\s+$/;
+  var RE_APT_COUNT_AFTER = /^\s+(?:этаж[ае]?|окн[ао]?|окон)(?![а-яёa-z0-9_])(?!\s*\d)/i;
+  var RE_LETTER = /[а-яёa-z]/i;
   var RE_DANGLING = /(^|[^а-яёa-z])(?:тел\.?(?![а-яё])|телефон[а-яё]*|звоните|пиши(?:те)?|напишите|электронн[а-яё]*\s+почт[а-яё]*)(?![а-яё])/i;
   var STOP_PHRASES = [
     'без посредников',
@@ -438,12 +456,37 @@ details.optbox[open] > summary { border-bottom:1px solid var(--line); }
   }
 
   // ---------------------------------------------------------------- проверка
+  function findAptMatch(v) {
+    var s = String(v == null ? '' : v);
+    RE_APT.lastIndex = 0;
+    var m;
+    while ((m = RE_APT.exec(s)) !== null) {
+      if (m.index > 0 && RE_LETTER.test(s.charAt(m.index - 1))) {
+        if (m[0].length === 0) RE_APT.lastIndex += 1;
+        continue;
+      }
+      var head = s.slice(0, m.index);
+      var tail = s.slice(m.index + m[0].length);
+      var chunk = m[0].toLowerCase();
+      if (
+        chunk.indexOf('кв') === 0 &&
+        chunk.indexOf('№') === -1 &&
+        RE_APT_NUM_BEFORE.test(head) &&
+        !RE_APT_ADDR_BEFORE.test(head) &&
+        RE_APT_COUNT_AFTER.test(tail)
+      ) {
+        continue;
+      }
+      return m[0];
+    }
+    return '';
+  }
+
   function contactKind(v) {
     if (RE_PHONE.test(v)) return 'телефон';
     if (RE_EMAIL.test(v)) return 'почту';
     if (RE_URL.test(v)) return 'ссылку';
     if (RE_MESS.test(v)) return 'мессенджер';
-    if (RE_APT.test(v)) return 'номер квартиры';
     if (RE_DANGLING.test(v)) return 'контакт для связи';
     return '';
   }
@@ -475,6 +518,11 @@ details.optbox[open] > summary { border-bottom:1px solid var(--line); }
       if (q.req && !out) { add(k, EMPTY_MSG[k]); return; }
       if (!out) return;
       if (isTextKey(q)) {
+        var apt = findAptMatch(out);
+        if (apt) {
+          add(k, 'поле «' + q.label + '»: похоже на номер квартиры («' + apt + '») — на площадках адрес с квартирой не публикуют, уберите или замените');
+          return;
+        }
         var kind = contactKind(out);
         if (kind) {
           add(k, 'поле «' + q.label + '»: похоже на ' + kind + ' — уберите телефон, почту, ссылки, мессенджеры и номер квартиры');
