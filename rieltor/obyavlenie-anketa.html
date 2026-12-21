@@ -266,8 +266,15 @@ details.optbox[open] > summary { border-bottom:1px solid var(--line); }
   var RE_EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
   var RE_URL = /(?:https?:\/\/|www\.)\S+|(?:t\.me|wa\.me|vk\.com)\/\S+/i;
   var RE_MESS = /(^|[^а-яёa-z])(?:telegram|whatsapp|viber|телеграм[а-яё]*|вотсап[а-яё]*|ватсап[а-яё]*|вайбер[а-яё]*)(?![а-яёa-z])/i;
-  var RE_APT = /(?:квартира|кв\.?)\s*(?:№\s*)?\d+/i;
-  var RE_DANGLING = /(^|[^а-яёa-z])(?:тел\.?(?![а-яё])|телефон|звоните|пишите|напишите|электронн[а-яё]*\s+почт[а-яё]*)/i;
+  var RE_APT = /(?:квартира\s*№\s*\d*|кв\.(?!\s*м(?:етр\w*)?(?![а-яё]))\s*\d*)/i;
+  var RE_DANGLING = /(^|[^а-яёa-z])(?:тел\.?(?![а-яё])|телефон|звоните|пиши(?:те)?|напишите|электронн[а-яё]*\s+почт[а-яё]*)(?![а-яё])/i;
+  var STOP_PHRASES = [
+    'без посредников',
+    'только славянам',
+    'только русским',
+    'только славяне',
+    'славянской внешности'
+  ];
 
   var state = {};
   var STATE_KEYS = ['city', 'rooms_choice', 'rooms_custom', 'area', 'floor', 'floors', 'furniture', 'appliances',
@@ -441,6 +448,18 @@ details.optbox[open] > summary { border-bottom:1px solid var(--line); }
     return '';
   }
 
+  function stopPhrase(v) {
+    var low = String(v || '').toLowerCase();
+    for (var i = 0; i < STOP_PHRASES.length; i++) {
+      if (low.indexOf(STOP_PHRASES[i]) !== -1) return STOP_PHRASES[i];
+    }
+    return '';
+  }
+
+  function stripSpaces(v) {
+    return String(v || '').replace(/[\s\u00a0\u202f]+/g, '');
+  }
+
   function hasErr(errs, key) {
     for (var i = 0; i < errs.length; i++) if (errs[i].key === key) return true;
     return false;
@@ -461,10 +480,19 @@ details.optbox[open] > summary { border-bottom:1px solid var(--line); }
           add(k, 'поле «' + q.label + '»: похоже на ' + kind + ' — уберите телефон, почту, ссылки, мессенджеры и номер квартиры');
           return;
         }
+        var stop = stopPhrase(out);
+        if (stop) {
+          if (k === 'commission') {
+            add(k, 'Комиссия агента: фразу «' + stop + '» площадки не принимают. Напишите «нет» или кто платит и сколько');
+          } else {
+            add(k, 'поле «' + q.label + '»: фразу «' + stop + '» площадки не принимают. Уберите её или перефразируйте');
+          }
+          return;
+        }
       }
       if (q.req && isTextKey(q) && !/[A-Za-zА-Яа-яЁё0-9]/.test(out)) { add(k, EMPTY_MSG[k]); return; }
       if (k === 'rooms') {
-        var rr = rawChoice('rooms');
+        var rr = trim(rawChoice('rooms'));
         if (!/^\d+$/.test(rr)) { add(k, BAD_MSG[k]); return; }
         var rn = parseInt(rr, 10);
         if (rn < 0 || rn > 10) add(k, BAD_MSG[k]);
@@ -474,20 +502,23 @@ details.optbox[open] > summary { border-bottom:1px solid var(--line); }
         var af = parseFloat(a);
         if (!(af >= 8 && af <= 500)) add(k, BAD_MSG[k]);
       } else if (k === 'floor') {
-        if (!/^\d+$/.test(out)) { add(k, BAD_MSG[k]); return; }
-        var fn = parseInt(out, 10);
+        var fStr = trim(out);
+        if (!/^\d+$/.test(fStr)) { add(k, BAD_MSG[k]); return; }
+        var fn = parseInt(fStr, 10);
         if (fn < 1) add(k, BAD_MSG[k]); else floorN = fn;
       } else if (k === 'floors') {
-        if (!/^\d+$/.test(out)) { add(k, BAD_MSG[k]); return; }
-        var fln = parseInt(out, 10);
+        var flStr = trim(out);
+        if (!/^\d+$/.test(flStr)) { add(k, BAD_MSG[k]); return; }
+        var fln = parseInt(flStr, 10);
         if (fln < 1) add(k, BAD_MSG[k]); else floorsN = fln;
       } else if (k === 'rent') {
-        if (!/^\d+$/.test(out)) { add(k, BAD_MSG[k]); return; }
-        var rt = parseInt(out, 10);
+        var rStr = stripSpaces(out);
+        if (!/^\d+$/.test(rStr)) { add(k, BAD_MSG[k]); return; }
+        var rt = parseInt(rStr, 10);
         if (rt < 3000 || rt > 2000000) add(k, BAD_MSG[k]);
       } else if (k === 'deposit') {
         if (state.deposit_choice === 'custom') {
-          var dd = rawChoice('deposit');
+          var dd = stripSpaces(rawChoice('deposit'));
           if (!/^\d+$/.test(dd)) { add(k, BAD_MSG[k]); return; }
           if (parseInt(dd, 10) < 0) add(k, BAD_MSG[k]);
         }
