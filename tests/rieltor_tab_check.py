@@ -248,7 +248,8 @@ def _(ctx):
     cdata = catalog()
 
     def _fmt_price(kop: int) -> str:
-        assert type(kop) is int and kop >= 0, f"bad price_kop: {kop!r}"
+        if type(kop) is not int or kop < 0:
+            return f"<bad price_kop {kop!r}>"
         rub, k = divmod(kop, 100)
         s = f"{rub:,}".replace(",", NB)
         if k:
@@ -267,9 +268,9 @@ def _(ctx):
             "site links directly to bot request (04.12)",
         ),
         ("subscription", "decision"): (
-            "2026-10-25 14:37",
+            "2026-12-19 20:15 · SETUP-RIELTOR-PRICE",
             "2026-12-04 20:22",
-            "site carries 04.12 decision date",
+            "sborka-2 carries 19.12 decision, site carries 04.12 decision",
         ),
     }
     # Named services omitted from site copy: id -> (must_be_hidden, reason)
@@ -281,60 +282,69 @@ def _(ctx):
         "dogovory-agenta": (True, "hidden in bot catalog"),
         "obyavlenie-arenda": (True, "hidden in bot catalog, shown via BOT_ONLY"),
     }
+    errs: list[str] = []
 
     def _check_field(scope: str, field: str, kval, sval):
         exc = FIELD_EXCEPTIONS.get((scope, field))
         if exc is not None:
             exp_k, exp_s, _why = exc
-            assert kval != sval, f"{scope}.{field}: exception no longer needed (both={kval!r})"
-            assert kval == exp_k and sval == exp_s, (
-                f"{scope}.{field}: exception drifted: kit={kval!r} (expected {exp_k!r}), "
-                f"site={sval!r} (expected {exp_s!r})"
-            )
+            if kval == sval:
+                errs.append(f"{scope}.{field}: exception no longer needed (both={kval!r})")
+            elif kval != exp_k or sval != exp_s:
+                errs.append(
+                    f"{scope}.{field}: exception drifted: kit={kval!r} (expected {exp_k!r}), "
+                    f"site={sval!r} (expected {exp_s!r})"
+                )
             return
-        assert kval == sval, f"{scope}.{field}: kit={kval!r} != site={sval!r}"
+        if kval != sval:
+            errs.append(f"{scope}.{field}: kit={kval!r} != site={sval!r}")
 
-    assert "sha256" in cdata, "site.sha256: missing source catalog signature"
-    assert set(cdata) - {"sha256"} == set(kdata), (
-        f"top-level keys: kit={sorted(kdata)} != site={sorted(set(cdata) - {'sha256'})}"
-    )
+    if "sha256" not in cdata:
+        errs.append("site.sha256: missing source catalog signature")
+    if set(cdata) - {"sha256"} != set(kdata):
+        errs.append(f"top-level keys: kit={sorted(kdata)} != site={sorted(set(cdata) - {'sha256'})}")
 
-    for top in sorted(kdata):
-        if top in ("services", "params", "subscription"):
+    for top in sorted(set(kdata) & set(cdata)):
+        if top in ("services", "params", "subscription", "sha256"):
             continue
-        assert kdata[top] == cdata[top], f"{top}: kit={kdata[top]!r} != site={cdata[top]!r}"
+        if kdata[top] != cdata[top]:
+            errs.append(f"{top}: kit={kdata[top]!r} != site={cdata[top]!r}")
 
-    for pkey in sorted(set(kdata["params"]) | set(cdata["params"])):
-        _check_field("params", pkey, kdata["params"].get(pkey, _MISSING), cdata["params"].get(pkey, _MISSING))
+    if "params" in kdata and "params" in cdata:
+        for pkey in sorted(set(kdata["params"]) | set(cdata["params"])):
+            _check_field("params", pkey, kdata["params"].get(pkey, _MISSING), cdata["params"].get(pkey, _MISSING))
 
-    ksub, csub = kdata["subscription"], cdata["subscription"]
-    assert csub.get("price_label") == _fmt_price(csub["price_kop"]), (
-        f"subscription.price_label: {csub.get('price_label')!r} != {_fmt_price(csub['price_kop'])!r}"
-    )
-    for skey in sorted(set(ksub) | (set(csub) - {"price_label"})):
-        _check_field("subscription", skey, ksub.get(skey, _MISSING), csub.get(skey, _MISSING))
+    if "subscription" in kdata and "subscription" in cdata:
+        ksub, csub = kdata["subscription"], cdata["subscription"]
+        if csub.get("price_label") != _fmt_price(csub.get("price_kop")):
+            errs.append(f"subscription.price_label: {csub.get('price_label')!r} != {_fmt_price(csub.get('price_kop'))!r}")
+        for skey in sorted(set(ksub) | (set(csub) - {"price_label"})):
+            _check_field("subscription", skey, ksub.get(skey, _MISSING), csub.get(skey, _MISSING))
 
-    k_by_id = {s["id"]: s for s in kdata["services"]}
-    c_by_id = {s["id"]: s for s in cdata["services"]}
-    for sid, (must_hidden, _why) in OMITTED_SERVICES.items():
-        assert sid in k_by_id, f"services.{sid}: omitted exception missing from kit"
-        assert sid not in c_by_id, f"services.{sid}: omitted exception appeared on site"
-        if must_hidden:
-            assert k_by_id[sid].get("hidden") is True, (
-                f"services.{sid}.hidden: expected True, got {k_by_id[sid].get('hidden')!r}"
-            )
+    if "services" in kdata and "services" in cdata:
+        k_by_id = {s["id"]: s for s in kdata["services"]}
+        c_by_id = {s["id"]: s for s in cdata["services"]}
+        for sid, (must_hidden, _why) in OMITTED_SERVICES.items():
+            if sid not in k_by_id:
+                errs.append(f"services.{sid}: omitted exception missing from kit")
+            if sid in c_by_id:
+                errs.append(f"services.{sid}: omitted exception appeared on site")
+            if must_hidden and sid in k_by_id and k_by_id[sid].get("hidden") is not True:
+                errs.append(f"services.{sid}.hidden: expected True, got {k_by_id[sid].get('hidden')!r}")
 
-    k_order = [s["id"] for s in kdata["services"] if s["id"] not in OMITTED_SERVICES]
-    c_order = [s["id"] for s in cdata["services"]]
-    assert k_order == c_order, f"services order/set: kit={k_order} != site={c_order}"
+        k_order = [s["id"] for s in kdata["services"] if s["id"] not in OMITTED_SERVICES]
+        c_order = [s["id"] for s in cdata["services"]]
+        if k_order != c_order:
+            errs.append(f"services order/set: kit={k_order} != site={c_order}")
 
-    for sid in c_order:
-        ks, cs_ = k_by_id[sid], c_by_id[sid]
-        assert cs_.get("price_label") == _fmt_price(cs_["price_kop"]), (
-            f"{sid}.price_label: {cs_.get('price_label')!r} != {_fmt_price(cs_['price_kop'])!r}"
-        )
-        for field in sorted(set(ks) | (set(cs_) - {"price_label"})):
-            _check_field(sid, field, ks.get(field, _MISSING), cs_.get(field, _MISSING))
+        for sid in [i for i in c_order if i in k_by_id]:
+            ks, cs_ = k_by_id[sid], c_by_id[sid]
+            if cs_.get("price_label") != _fmt_price(cs_.get("price_kop")):
+                errs.append(f"{sid}.price_label: {cs_.get('price_label')!r} != {_fmt_price(cs_.get('price_kop'))!r}")
+            for field in sorted(set(ks) | (set(cs_) - {"price_label"})):
+                _check_field(sid, field, ks.get(field, _MISSING), cs_.get(field, _MISSING))
+
+    assert not errs, "; ".join(errs)
 
 
 @case("fallback.equals_catalog")
