@@ -431,7 +431,7 @@ def _(ctx):
 def _(ctx):
     cat = catalog()
     t = tiles_of(View(ctx.br, ctx.base))
-    n = 1 + len(cat["services"]) + len(cat.get("bundles", [])) + len(cat["backlog"])
+    n = 1 + len(cat["services"]) + len(cat.get("bundles", [])) + len(cat["backlog"]) + 1
     assert len(t) == n, f"{len(t)} tiles, expected {n}"
 
 
@@ -448,6 +448,9 @@ def _(ctx):
         if e["kind"] == "service" and e["id"] in rent: return 2
         return 3
     exp = sorted(exp, key=place)                       # stable: catalog order inside a group
+    # BOT_ONLY.on=true adds obyavlenie-arenda last in «Аренда» (before «Другие услуги»)
+    last_rent = max(i for i, e in enumerate(exp) if e["kind"] == "service" and e["id"] in rent)
+    exp.insert(last_rent + 1, {"id": "obyavlenie-arenda", "kind": "service"})
     t = tiles_of(View(ctx.br, ctx.base))
     assert [(x["id"], x["kind"]) for x in t] == [(e["id"], e["kind"]) for e in exp], [(x["id"], x["kind"]) for x in t]
 
@@ -458,7 +461,7 @@ def _(ctx):
     v.goto()
     left = v.pg.evaluate("document.querySelectorAll('.uslugi-fallback').length")
     ids = v.pg.evaluate("[...document.querySelectorAll('[data-uslugi-id]')].length")
-    assert left == 0 and ids == len(catalog()["services"]) + len(catalog().get("bundles", [])) + len(catalog()["backlog"]) + 1, f"fallback lists={left}, tiles with id={ids}"
+    assert left == 0 and ids == len(catalog()["services"]) + len(catalog().get("bundles", [])) + len(catalog()["backlog"]) + 2, f"fallback lists={left}, tiles with id={ids}"
 
 
 @case("subscription.first_and_larger", browser=True)
@@ -553,7 +556,7 @@ def _(ctx):
     _, end = json.JSONDecoder().raw_decode(tail[len(key):])
     new = head + key + json.dumps(cat, ensure_ascii=False) + tail[len(key) + end:]
     t = {x["id"]: x for x in tiles_of(View(ctx.br, ctx.base, cat_text=new))}
-    assert len(t) == 1 + len(cat["services"]) + len(cat.get("bundles", [])) + 1, f"{len(t)} tiles after the catalog changed"
+    assert len(t) == 1 + len(cat["services"]) + len(cat.get("bundles", [])) + 1 + 1, f"{len(t)} tiles after the catalog changed"
     y = t["yurproverka"]
     assert y["enabled"] == "1" and y["price"] == cat["services"][1]["price_label"], y
     assert any(a["href"].endswith("?start=usl-yurproverka") for a in y["links"]) and y["pay"] == 1 and y["buttons"] == 1 + y["demo"], y
@@ -567,7 +570,7 @@ def _(ctx):
     v.goto()
     body = flat(v.pg.inner_text("main")).lower()
     assert "оплатить можно прямо на сайте" in body, "the page does not say the services can be paid on the site"
-    enabled = [x for x in v.tiles() if x["enabled"] == "1" and x["kind"] in ("service", "bundle")]
+    enabled = [x for x in v.tiles() if x["enabled"] == "1" and x["kind"] in ("service", "bundle") and x["id"] != "obyavlenie-arenda"]
     assert enabled and all(PAY_NOTE in flat(x["text"]).lower() for x in enabled), "an enabled tile lacks the both-ways note"
 
 
