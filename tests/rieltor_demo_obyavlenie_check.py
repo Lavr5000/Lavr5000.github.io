@@ -28,7 +28,9 @@ KIT_USLUGI = KIT_ROOT / "catalog" / "uslugi.json"
 KIT_TEXTS = KIT_ROOT / "operator" / "uslugi" / "texts.py"
 SAMPLE_DIR = Path("C:/Users/user/.claude/plans/rieltor-razvitie/konveyer/B2-obyavlenie/run-20261219/S10-anketa-page")
 SAMPLE_ANSWERS = SAMPLE_DIR / "sample-answers.txt"
-SAMPLE_AD = SAMPLE_DIR / "run-sample" / "result" / "unzipped" / "01 Объявление.txt"
+SAMPLE_UNZIPPED = SAMPLE_DIR / "run-sample" / "result" / "unzipped"
+SAMPLE_AD = SAMPLE_UNZIPPED / "01 Объявление.txt"
+SAMPLE_FILES = ("01 Объявление.txt", "02 Объявление и подготовка.docx", "06 Памятка агенту.docx")
 EXPECTED_HREF = f"{BOT}usl-{TILE_ID}"
 
 CONFIGS = {
@@ -83,6 +85,32 @@ def open_demo_view(
             re.compile(r"/rieltor/demo/demo\.js(\?.*)?$"),
             lambda r: r.fulfill(status=200, content_type="application/javascript; charset=utf-8", body=demo_js),
         )
+    v.pg.add_init_script(
+        """(() => {
+          window.__stepLog = [];
+          const obs = new MutationObserver((muts) => {
+            for (const m of muts) {
+              for (const n of m.addedNodes) {
+                if (n.nodeType === 1 && n.classList.contains('msg') && n.classList.contains('pl') && n.classList.contains('in')) {
+                  const st = document.querySelector('#avd-steps .dstep.on');
+                  const c = n.cloneNode(true);
+                  c.querySelectorAll('.t').forEach(x => x.remove());
+                  window.__stepLog.push({step: st ? st.dataset.s : null, text: c.textContent.trim()});
+                }
+              }
+            }
+          });
+          const attach = () => {
+            const target = document.getElementById('avd-screen') || document.body;
+            if (target) obs.observe(target, {childList: true, subtree: true});
+          };
+          if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', attach);
+          } else {
+            attach();
+          }
+        })()"""
+    )
     return v
 
 
@@ -188,6 +216,11 @@ def run_checks(configs: list[str], js_text: str, demo_text: str, shots_dir: Path
                             raise AssertionError("demo did not reach .endcard in time")
 
                         if shots_dir and cname in ("390", "1440"):
+                            v.pg.wait_for_function(
+                                "() => { const e = document.querySelector('#avd-screen .endcard'); "
+                                "return e && parseFloat(getComputedStyle(e).opacity) >= 0.99; }",
+                                timeout=5000,
+                            )
                             v.pg.screenshot(path=str(shots_dir / f"demo_obyavlenie_{cname}_end.png"))
 
                         # O1: endcard link
@@ -204,7 +237,10 @@ def run_checks(configs: list[str], js_text: str, demo_text: str, shots_dir: Path
                               };
                               const inMsgs = [...document.querySelectorAll('#avd-feed .msg.pl.in')].map(cleanMsg);
                               const outMsgs = [...document.querySelectorAll('#avd-feed .msg.pl.out')].map(cleanMsg);
-                              const files = [...document.querySelectorAll('#avd-feed .file b')].map(b => b.textContent.trim());
+                              const files = [...document.querySelectorAll('#avd-feed .file')].map(f => ({
+                                name: (f.querySelector('b') || {}).textContent?.trim() || '',
+                                meta: (f.querySelector('small') || {}).textContent?.trim() || '',
+                              }));
                               const legal = document.querySelector('#avd-feed .legal');
                               const feed = document.getElementById('avd-feed');
                               const fr = feed.getBoundingClientRect();
@@ -212,7 +248,24 @@ def run_checks(configs: list[str], js_text: str, demo_text: str, shots_dir: Path
                                 const mr = m.getBoundingClientRect();
                                 return mr.left < fr.left - 1 || mr.right > fr.right + 1;
                               }).length;
-                              return {inMsgs, outMsgs, files, legal: legal ? legal.textContent.trim() : '', wideMsgs};
+                              const fileOverflow = [];
+                              for (const f of document.querySelectorAll('#avd-feed .file')) {
+                                const msg = f.closest('.msg');
+                                if (!msg) continue;
+                                const mr = msg.getBoundingClientRect();
+                                for (const child of f.querySelectorAll('b, small')) {
+                                  const cr = child.getBoundingClientRect();
+                                  if (cr.right > mr.right + 1) {
+                                    fileOverflow.push(child.textContent.trim());
+                                  }
+                                }
+                              }
+                              return {
+                                inMsgs, outMsgs, files, fileOverflow,
+                                stepLog: window.__stepLog || [],
+                                legal: legal ? legal.textContent.trim() : '',
+                                wideMsgs,
+                              };
                             }"""
                         )
                         assert extracted["outMsgs"] == [expected_answers, "Согласен"], (
@@ -226,16 +279,30 @@ def run_checks(configs: list[str], js_text: str, demo_text: str, shots_dir: Path
                             assert nm in corpus, f"bot bubble not in kit: {m!r}"
                         if extracted["legal"]:
                             assert norm_ws(extracted["legal"]) in corpus, f"legal not in kit: {extracted['legal']!r}"
-                        assert extracted["files"] == [
-                            "01 Объявление.txt",
-                            "02 Объявление и подготовка.docx",
-                            "06 Памятка агенту.docx",
-                        ], f"files={extracted['files']}"
 
-                        # O3: field, bubbles, chips
+                        # Verify file names and actual KB sizes from sample unzipped files
+                        expected_kb = [max(1, round((SAMPLE_UNZIPPED / fn).stat().st_size / 1024)) for fn in SAMPLE_FILES]
+                        assert [f["name"] for f in extracted["files"]] == list(SAMPLE_FILES), f"files={extracted['files']}"
+                        for fobj, kb in zip(extracted["files"], expected_kb):
+                            assert f"{kb} КБ" in fobj["meta"], f"size mismatch for {fobj['name']}: {fobj['meta']!r} expected {kb} КБ"
+
+                        # Verify rail step for each bot bubble (intro=1, consent=4, ad=5)
+                        step_by_prefix = [
+                            ("Объявление о сдаче квартиры: 50 ₽.", "1"),
+                            ("Заполните анкету на странице:", "1"),
+                            ("Я соглашаюсь, что мои ответы", "4"),
+                            ("1-к, 36 м²,", "5"),
+                        ]
+                        for prefix, exp_step in step_by_prefix:
+                            hit = next((e for e in extracted["stepLog"] if e["text"].startswith(prefix)), None)
+                            assert hit is not None, f"missing stepLog for {prefix!r} in {extracted['stepLog']!r}"
+                            assert hit["step"] == exp_step, f"wrong step for {prefix!r}: got {hit['step']} expected {exp_step}"
+
+                        # O3: field, bubbles, chips, file caption/name right edge
                         assert not bad_field, f"field overflow: {bad_field}"
                         assert not bad_chips, f"chips outside feed: {bad_chips}"
                         assert extracted["wideMsgs"] == 0, f"wide messages in feed: {extracted['wideMsgs']}"
+                        assert not extracted["fileOverflow"], f"file text overflows .msg: {extracted['fileOverflow']}"
 
                         # O7: no errors, CSP, foreign
                         assert not v.errors and not v.csp and not v.foreign, (
@@ -246,7 +313,7 @@ def run_checks(configs: list[str], js_text: str, demo_text: str, shots_dir: Path
 
                 record(f"O1_O2_O3_O7_{cname}", check_cfg)
 
-            # O4: close by X, Escape, backdrop; reopen restarts; focus returns to button
+            # O4: close by X, Escape, backdrop; reach step>=2 before closing; reopen starts at step 1 without old answers; focus returns on all 3
             def check_o4():
                 v = open_demo_view(br, base, CONFIGS["1440"], on_js, demo_js=demo_text)
                 try:
@@ -254,27 +321,42 @@ def run_checks(configs: list[str], js_text: str, demo_text: str, shots_dir: Path
                     btn = v.pg.locator(f'#uslugi-tiles > [data-uslugi-id="{TILE_ID}"] button.rl-btn-demo')
                     btn.scroll_into_view_if_needed()
 
-                    # 1) Close by X -> focus returns
-                    btn.click()
-                    v.pg.wait_for_selector("#avd-modal:not([hidden])")
-                    v.pg.wait_for_selector("#avd-feed .msg")
-                    v.pg.click("#avd-close")
-                    v.pg.wait_for_selector("#avd-modal[hidden]", state="attached")
-                    focused = v.pg.evaluate("() => document.activeElement && document.activeElement.className")
-                    assert "rl-btn-demo" in (focused or ""), f"focus did not return after X: {focused!r}"
+                    def open_to_answers_and_close(closer):
+                        btn.click()
+                        v.pg.wait_for_selector("#avd-modal:not([hidden])")
+                        if v.pg.locator("#avd-fast").is_visible():
+                            v.pg.click("#avd-fast")
+                        # Wait until client answers bubble (.msg.pl.out) appears (step >= 2)
+                        v.pg.wait_for_selector("#avd-feed .msg.pl.out", timeout=15000)
+                        closer()
+                        v.pg.wait_for_selector("#avd-modal[hidden]", state="attached")
+                        focused = v.pg.evaluate("() => document.activeElement && document.activeElement.className")
+                        assert "rl-btn-demo" in (focused or ""), f"focus did not return: {focused!r}"
 
-                    # 2) Close by Escape -> reopen starts from scratch
+                    # 1) Close by X
+                    open_to_answers_and_close(lambda: v.pg.click("#avd-close"))
+
+                    # 2) Reopen -> starts fresh (no .msg.pl.out, step 1 active), then reach step 2 and close by Escape
                     btn.click()
                     v.pg.wait_for_selector("#avd-modal:not([hidden])")
+                    assert v.pg.locator("#avd-feed .msg.pl.out").count() == 0, "old answers survived reopen after X"
+                    assert v.pg.locator('#avd-steps .dstep[data-s="1"].on').count() == 1, "step 1 not active on reopen"
+                    v.pg.wait_for_selector("#avd-feed .msg.pl.out", timeout=15000)
                     v.pg.keyboard.press("Escape")
                     v.pg.wait_for_selector("#avd-modal[hidden]", state="attached")
+                    focused_esc = v.pg.evaluate("() => document.activeElement && document.activeElement.className")
+                    assert "rl-btn-demo" in (focused_esc or ""), f"focus did not return after Escape: {focused_esc!r}"
 
-                    # 3) Close by backdrop click -> reopen starts fresh (no .endcard, <=1 msg initially)
+                    # 3) Reopen -> starts fresh, reach step 2 and close by backdrop click
                     btn.click()
                     v.pg.wait_for_selector("#avd-modal:not([hidden])")
-                    assert v.pg.locator("#avd-screen .endcard").count() == 0
+                    assert v.pg.locator("#avd-feed .msg.pl.out").count() == 0, "old answers survived reopen after Escape"
+                    assert v.pg.locator('#avd-steps .dstep[data-s="1"].on').count() == 1, "step 1 not active on reopen"
+                    v.pg.wait_for_selector("#avd-feed .msg.pl.out", timeout=15000)
                     v.pg.mouse.click(5, 5)
                     v.pg.wait_for_selector("#avd-modal[hidden]", state="attached")
+                    focused_bg = v.pg.evaluate("() => document.activeElement && document.activeElement.className")
+                    assert "rl-btn-demo" in (focused_bg or ""), f"focus did not return after backdrop: {focused_bg!r}"
                 finally:
                     v.close()
 
