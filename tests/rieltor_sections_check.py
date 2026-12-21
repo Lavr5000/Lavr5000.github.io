@@ -17,7 +17,7 @@ run that did not execute every check, a working API address left in a served fil
 exactly once, a mutant red/green set differs from the recorded one, a stray page error in a mutant run, the red run on
 RED_BASE_SHA without the expected red set); 3 - a --debug run passed (not acceptance). Code 2 proves neither success nor red.
 
-Two commits. BASE_SHA (1fd75af) is the page with the sections as deployed (live since 2026-12-02 21:16): the reference of
+Two commits. BASE_SHA (20b81ba) is the page with the sections as deployed (live 2026-12-20): the reference of
 the order call (S8, S13) and of the byte compare (S14). RED_BASE_SHA (9002fc1) is the page before the sections: the red
 run --base serves it as the release (S1-S5 red, S14 green: the served set is its own reference), and it gives the «old»
 HTML, JS and CSS of the S12 mixes (a visitor's cache of the page before 2026-12-02).
@@ -26,7 +26,7 @@ Protection (TZ «Защита теста S»):
   * without RIELTOR_SECTIONS_DAY=1, with any NIGHT_* variable or outside 08:00-20:00 local time: code 2 before Playwright
     is imported; --static (S14) works at any time;
   * the test serves every file itself (a local threaded server, files kept in memory): BASE_SHA is read with
-    `git show 1fd75af:<path>`, RED_BASE_SHA with `git show 9002fc1:<path>` (a worktree file is reused only when its git
+    `git show 20b81ba:<path>`, RED_BASE_SHA with `git show 9002fc1:<path>` (a worktree file is reused only when its git
     blob hash equals the blob of that commit), the release is the working tree. In every served text
     `https://api.ai-vibes.ru` is replaced by the trap server; every body of every set (BASE, RED_BASE, release, the
     S7/S9/S11/S13 variants, the 8 S12 mixes, every mutant) is built and checked before a browser starts: a remaining
@@ -84,9 +84,8 @@ Checks (ids printed as `  ok   S<n>` / `  FAIL S<n>: <reason>`):
       opens, no errors; area links (if any) lead to the section or to the start of the list (place only).
   S13 faults inserted into the served rieltor.js: in the plan and in a heading - flat, all cards, S8 equal to BASE; in
       the id transfer and in the scroll - the cards and S8; in build() - fallback; the console carries the reason code.
-  S14 rieltor.js up to the line `var frag;`, uslugi.catalog.js, the USLUGI block and spasibo/index.html are byte-equal
-      to BASE_SHA; assets/spasibo.js has exactly one of two bodies - byte-equal to BASE_SHA, or the git blob of ea55966
-      (the fallback bind code of a service order, DKP p. 1, 03.12); any other change is a fail (no browser).
+  S14 rieltor.js up to the line `var frag;`, uslugi.catalog.js, assets/spasibo.js, spasibo/index.html (build id
+      only normalised) and the USLUGI block of rieltor/index.html are byte-equal to BASE_SHA (no browser).
 Every report prints the tree hash of the release (HEAD^{tree} and the sha256 of the served working set), both base
 commits and the sha256 of this test file. Last line: RIELTOR-SECTIONS status=ok|fail|debug-pass|debug-fail ... scope
 repeat ... failed=<ids>.
@@ -110,11 +109,11 @@ from urllib.parse import unquote, urlsplit
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-# BASE_SHA: the page with the sections as deployed (live since 2026-12-02 21:16) - the reference of the order call (S8,
+# BASE_SHA: the page with the sections as deployed (live 2026-12-20) - the reference of the order call (S8,
 # S13) and of the byte compare (S14). RED_BASE_SHA: the page before the sections - served as the release by the red run
 # --base (S1-S5 red, S14 green) and the «old» HTML, JS and CSS of the S12 mixes.
-BASE_SHA = "1fd75af22664f505712154acf0d2f6fc0d096d8e"
-BASE_REF = "1fd75af"
+BASE_SHA = "20b81ba6ac4ca4c7d8f13ce6ab8acf46263e25e7"
+BASE_REF = "20b81ba"
 RED_BASE_SHA = "9002fc199c36a7c2dcaf34b3c522278c979d0c69"
 RED_BASE_REF = "9002fc1"
 API = "https://api.ai-vibes.ru"
@@ -122,8 +121,8 @@ API_HOST = "api.ai-vibes.ru"
 PAGE = "/rieltor/"
 BOT = "https://max.ru/id644404692540_3_bot?start="
 # the `sha256` field of the catalog JSON (the same value as data-uslugi-sha256 of the static list; not the hash of the
-# file): uslugi.catalog.js of 1fd75af; ea55966 did not change the catalog
-CATALOG_SHA = "31e107e49b738333f258c6682b976c1b5c235f0c1f2a4e3af1b02327a63570c3"
+# file): uslugi.catalog.js of 20b81ba
+CATALOG_SHA = "28c2a1a53b79f021edd08429a75f0309adfdd286cb381d46e9101af8934e6cb7"
 NB = " "
 CHECKS = [f"S{i}" for i in range(1, 15)]
 BROWSER_CHECKS = set(CHECKS) - {"S14"}
@@ -137,14 +136,14 @@ STUB_ID = "yurproverka-arenda"
 STUB_TITLE = "Юридическая проверка перед арендой"
 SECTION_KEYS = ["prodazha", "arenda", "drugie"]
 # The reference of S3 for the catalog with the sha256 CATALOG_SHA: (child kind, key) of the direct children of
-# #uslugi-tiles on the deployed page 1fd75af, written as literal rows (not computed from the catalog being checked).
-# «Аренда» keeps the order of the catalog: yurproverka-arenda (the 3rd service), arenda, invest-podbor; the stub is
+# #uslugi-tiles on the deployed page 20b81ba, written as literal rows (not computed from the catalog being checked).
+# «Аренда» keeps the order of the catalog: yurproverka-arenda, arenda, stavka-arendy, invest-podbor; the stub is
 # not built while the catalog has the service (it is checked in S9). Update only together with a checked catalog update.
 S3_GRID = [("h", "prodazha"), ("card", "spravka-cena"), ("card", "yurproverka"), ("card", "foto-plan"),
            ("card", "dkp"), ("card", "predv-dkp"), ("h", "arenda"), ("card", "yurproverka-arenda"),
-           ("card", "arenda"), ("card", "invest-podbor"), ("h", "drugie"), ("card", "paket-5"),
-           ("card", "kontent-socseti"), ("card", "razmeshchenie"), ("card", "podbor-banka"),
-           ("card", "setup-rieltor")]
+           ("card", "arenda"), ("card", "stavka-arendy"), ("card", "invest-podbor"), ("h", "drugie"),
+           ("card", "paket-5"), ("card", "kontent-socseti"), ("card", "razmeshchenie"),
+           ("card", "podbor-banka"), ("card", "setup-rieltor")]
 S3_IDS = [k for t, k in S3_GRID if t == "card"]
 S9_VARIANTS = ["s9-shuffled", "s9-yra-on", "s9-yra-off", "s9-yra-out", "s9-open-sub-bundle", "s9-unknown", "s9-empty-section"]
 S1_VIEWPORTS = [(360, 640), (375, 553), (390, 664), (390, 800), (1440, 900)]
@@ -1568,65 +1567,11 @@ class Run:
 
 
 # ================================================================================================ S14 (static)
-# assets/spasibo.js has exactly two allowed bodies: byte-equal to BASE_SHA, or the git blob of ea55966 - the fallback
-# bind code of a service order on «Спасибо» (DKP p. 1, 03.12). Any other change of this file is a fail.
-SPASIBO_EA55966_BLOB = "ced90dcb340e02d6a1a91bb3d26b96572a714078"
-# rieltor.js before `var frag;` has one allowed change against BASE_SHA: the demo map DEMO_KEY gives the two rent services
-# their demos (TZ-OKNO-DEMO-ARENDA-2026-12-03). The new map is put back to the BASE line before the byte compare.
-DEMO_KEY_BASE = (b"  var DEMO_KEY = { 'spravka-cena': 'spravka', 'yurproverka': 'yur', 'foto-plan': 'foto', 'dkp': 'dkp', "
-                 b"'predv-dkp': 'pdkp', 'invest-podbor': 'invest' };\n")
-DEMO_KEY_RENT = (b"  var DEMO_KEY = { 'spravka-cena': 'spravka', 'yurproverka': 'yur', 'foto-plan': 'foto', 'dkp': 'dkp', "
-                 b"'predv-dkp': 'pdkp',\n                   'yurproverka-arenda': 'yurar', 'arenda': 'arenda', "
-                 b"'invest-podbor': 'invest' };\n")
-# M6 (2026-12-04): the subscription copy and the MAX link are the only extra allowed bytes before `var frag;`.
-# Put them back before the byte compare so the pay form stays frozen.
-M6_JS_RESTORE = (
-    (b"  var SUB_ABOUT = '\xd0\xa0\xd0\xb0\xd0\xb7\xd0\xbe\xd0\xb2\xd0\xb0\xd1\x8f \xd0\xbd\xd0\xb0\xd1\x81\xd1\x82\xd1\x80\xd0\xbe\xd0\xb9\xd0\xba\xd0\xb0 \xd0\xbd\xd0\xb0 \xd0\xb2\xd0\xb0\xd1\x88 \xd0\xba\xd0\xbe\xd0\xbc\xd0\xbf\xd1\x8c\xd1\x8e\xd1\x82\xd0\xb5\xd1\x80: \xd0\xbd\xd0\xb0\xd0\xb2\xd1\x8b\xd0\xba\xd0\xb8 \xd1\x80\xd0\xb8\xd1\x8d\xd0\xbb\xd1\x82\xd0\xbe\xd1\x80\xd0\xb0 \xd1\x83\xd0\xb6\xd0\xb5 \xd0\xb2\xd0\xbd\xd1\x83\xd1\x82\xd1\x80\xd0\xb8, \xd0\xbf\xd0\xbe\xd0\xbc\xd0\xbe\xd1\x89\xd0\xbd\xd0\xb8\xd0\xba \xd1\x80\xd0\xb0\xd0\xb1\xd0\xbe\xd1\x82\xd0\xb0\xd0\xb5\xd1\x82 \xd1\x81 \xd0\xb2\xd0\xb0\xd1\x88\xd0\xb8\xd0\xbc\xd0\xb8 \xd0\xbf\xd0\xb0\xd0\xbf\xd0\xba\xd0\xb0\xd0\xbc\xd0\xb8. \xd0\x9f\xd0\xbe\xd0\xb4\xd0\xbf\xd0\xb8\xd1\x81\xd0\xba\xd1\x83 \xd0\xbd\xd0\xb0 \xd0\xbc\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd1\x8c \xd0\xbe\xd1\x84\xd0\xbe\xd1\x80\xd0\xbc\xd0\xbb\xd1\x8f\xd0\xb5\xd1\x82\xd0\xb5 \xd1\x81\xd0\xb0\xd0\xbc\xd0\xb8. \xd0\x97\xd0\xb0\xd1\x8f\xd0\xb2\xd0\xba\xd0\xb0 \xe2\x80\x94 \xd0\xb2 \xd0\xbc\xd0\xb5\xd1\x81\xd1\x81\xd0\xb5\xd0\xbd\xd0\xb4\xd0\xb6\xd0\xb5\xd1\x80\xd0\xb5 MAX.';\n",
-     b"  var SUB_ABOUT = '\xd0\x90\xd0\xb3\xd0\xb5\xd0\xbd\xd1\x82 \xd1\x80\xd0\xb0\xd0\xb1\xd0\xbe\xd1\x82\xd0\xb0\xd0\xb5\xd1\x82 \xd0\xbd\xd0\xb0 \xd0\xba\xd0\xb8\xd1\x82\xd0\xb0\xd0\xb9\xd1\x81\xd0\xba\xd0\xbe\xd0\xb9 \xd0\xbc\xd0\xbe\xd0\xb4\xd0\xb5\xd0\xbb\xd0\xb8 GLM: \xd1\x81\xd1\x82\xd0\xb0\xd0\xb2\xd0\xb8\xd1\x82\xd1\x81\xd1\x8f \xd0\xbd\xd0\xb0 \xd0\xb2\xd0\xb0\xd1\x88 \xd0\xba\xd0\xbe\xd0\xbc\xd0\xbf\xd1\x8c\xd1\x8e\xd1\x82\xd0\xb5\xd1\x80 \xd1\x81\xd0\xb0\xd0\xbc \xd0\xbf\xd0\xbe\xd1\x81\xd0\xbb\xd0\xb5 \xd0\xbe\xd0\xbf\xd0\xbb\xd0\xb0\xd1\x82\xd1\x8b, \xd1\x80\xd0\xb0\xd0\xb1\xd0\xbe\xd1\x82\xd0\xb0\xd0\xb5\xd1\x82 \xd1\x81 \xd0\xb2\xd0\xb0\xd1\x88\xd0\xb8\xd0\xbc\xd0\xb8 \xd0\xbf\xd0\xb0\xd0\xbf\xd0\xba\xd0\xb0\xd0\xbc\xd0\xb8 \xd0\xba\xd0\xbb\xd0\xb8\xd0\xb5\xd0\xbd\xd1\x82\xd0\xbe\xd0\xb2 \xd0\xb8 \xd0\xbf\xd0\xbe\xd0\xbd\xd0\xb8\xd0\xbc\xd0\xb0\xd0\xb5\xd1\x82 \xd0\xbe\xd0\xb1\xd1\x8b\xd1\x87\xd0\xbd\xd1\x8b\xd0\xb5 \xd0\xbf\xd1\x80\xd0\xbe\xd1\x81\xd1\x8c\xd0\xb1\xd1\x8b \xd1\x81\xd0\xb2\xd0\xbe\xd0\xb8\xd0\xbc\xd0\xb8 \xd1\x81\xd0\xbb\xd0\xbe\xd0\xb2\xd0\xb0\xd0\xbc\xd0\xb8.';\n"),
-    (b"  var SUB_LIMITS = '\xd0\x9f\xd1\x80\xd0\xbe\xd0\xb1\xd0\xbd\xd0\xbe\xd0\xb3\xd0\xbe \xd0\xbf\xd0\xb5\xd1\x80\xd0\xb8\xd0\xbe\xd0\xb4\xd0\xb0 \xd0\xbd\xd0\xb5\xd1\x82. \xd0\x9f\xd0\xbe\xd0\xbc\xd0\xbe\xd1\x89\xd0\xbd\xd0\xb8\xd0\xba \xd0\xbd\xd0\xb5 \xd0\xb7\xd0\xb0\xd0\xbc\xd0\xb5\xd0\xbd\xd1\x8f\xd0\xb5\xd1\x82 \xd1\x8e\xd1\x80\xd0\xb8\xd1\x81\xd1\x82\xd0\xb0 \xd0\xb8 \xd0\xbe\xd1\x86\xd0\xb5\xd0\xbd\xd1\x89\xd0\xb8\xd0\xba\xd0\xb0.';\n",
-     b"  var SUB_LIMITS = '\xd0\x94\xd0\xbe 30 \xd0\xb7\xd0\xb0\xd0\xba\xd0\xb0\xd0\xb7\xd0\xbe\xd0\xb2 \xd0\xb2 \xd0\xbc\xd0\xb5\xd1\x81\xd1\x8f\xd1\x86. \xd0\x9f\xd1\x80\xd0\xbe\xd0\xb1\xd0\xbd\xd0\xbe\xd0\xb3\xd0\xbe \xd0\xbf\xd0\xb5\xd1\x80\xd0\xb8\xd0\xbe\xd0\xb4\xd0\xb0 \xd0\xbd\xd0\xb5\xd1\x82. \xd0\x9f\xd0\xbe\xd0\xbc\xd0\xbe\xd1\x89\xd0\xbd\xd0\xb8\xd0\xba \xd0\xbd\xd0\xb5 \xd0\xb7\xd0\xb0\xd0\xbc\xd0\xb5\xd0\xbd\xd1\x8f\xd0\xb5\xd1\x82 \xd1\x8e\xd1\x80\xd0\xb8\xd1\x81\xd1\x82\xd0\xb0 \xd0\xb8 \xd0\xbe\xd1\x86\xd0\xb5\xd0\xbd\xd1\x89\xd0\xb8\xd0\xba\xd0\xb0.';\n"),
-    (b"  var SUB_BTN = '\xd0\x9e\xd1\x81\xd1\x82\xd0\xb0\xd0\xb2\xd0\xb8\xd1\x82\xd1\x8c \xd0\xb7\xd0\xb0\xd1\x8f\xd0\xb2\xd0\xba\xd1\x83';\n",
-     b"  var SUB_BTN = '\xd0\x9f\xd0\xbe\xd0\xb4\xd0\xba\xd0\xbb\xd1\x8e\xd1\x87\xd0\xb8\xd1\x82\xd1\x8c';\n"),
-    (b"  var SUB_PER_MONTH = '\xd1\x80\xd0\xb0\xd0\xb7\xd0\xbe\xd0\xb2\xd0\xb0\xd1\x8f \xd0\xbd\xd0\xb0\xd1\x81\xd1\x82\xd1\x80\xd0\xbe\xd0\xb9\xd0\xba\xd0\xb0';\n",
-     b"  var SUB_PER_MONTH = '\xd0\xb2 \xd0\xbc\xd0\xb5\xd1\x81\xd1\x8f\xd1\x86';\n"),
-    (b"    var rawUrl = typeof sub.url === 'string' ? sub.url : '';\n"
-     b"    var subUrl = (rawUrl.charAt(0) === '/' || rawUrl.indexOf('https://max.ru/') === 0) ? rawUrl : '/#service-rieltor';\n",
-     b"    var subUrl = typeof sub.url === 'string' && sub.url.charAt(0) === '/' ? sub.url : '/#service-rieltor';\n"),
-    (b"      sa.setAttribute('href', subUrl);\n      if (subUrl.indexOf('https://') === 0) sa.rel = 'noopener';\n",
-     b"      sa.setAttribute('href', subUrl);\n"),
-)
-M6_BOT = b"https://max.ru/id644404692540_3_bot?start=zayavka-rieltor"
-# The closed tile (2026-12-04) keeps the same bytes as BASE once this line is put back.
-# The short SUB_LIMITS line is already the first half of the M6 pair above.
-SOON_JS_RESTORE = (
-    ("  var SUB_ABOUT = 'Помощник ставится на ваш компьютер и работает с папками клиентов. Подключение пока не открыто.';\n".encode(),
-     "  var SUB_ABOUT = 'Агент работает на китайской модели GLM: ставится на ваш компьютер сам после оплаты, работает с вашими папками клиентов и понимает обычные просьбы своими словами.';\n".encode()),
-)
-
-
-def _m6_restore_js(js: bytes) -> bytes:
-    for new, old in SOON_JS_RESTORE + M6_JS_RESTORE:
-        if new in js:
-            js = js.replace(new, old, 1)
-    return js
-
-
 _BUILD_Q = re.compile(br"\?v=[0-9a-f]{12}")
 _BUILD_META = re.compile(br'<meta name="build" content="[0-9a-f]{12}" />')
 
 
-# Universal-agents site stream (2026-12-06): the shared footer text and the voice of the order page («мы» instead of «я») change
-# the BASE page in exactly these two places; the old and the new wording are both put to one form before the compare.
-_VOICE_PAIRS = (
-    ("Если не напишете, свяжусь с вами сам".encode(), "Если не напишете, мы сами свяжемся с вами".encode()),
-    ("Настройка рабочего помощника на компьютере и телефоне. Сервисы для строительных документов.".encode(),
-     "Помощник-агент на компьютере, телефоне и в мессенджере MAX. Отдельный раздел: сервисы для документов стройки.".encode()),
-)
-
-
 def _norm_build(data: bytes) -> bytes:
-    for old, new in _VOICE_PAIRS:
-        data = data.replace(old, new)
     return _BUILD_META.sub(b'<meta name="build" content="BUILD" />', _BUILD_Q.sub(b"?v=BUILD", data))
 
 
@@ -1638,20 +1583,15 @@ def s14(src: dict[str, bytes], ref_file=base_file) -> list[str]:
     b_js, r_js = ref_file("rieltor/rieltor.js"), src.get("rieltor/rieltor.js", b"")
     if b_js.count(mark) != 1 or r_js.count(mark) != 1:
         bad.append(f"rieltor.js: the line `var frag;` occurs {r_js.count(mark)} times (BASE {b_js.count(mark)})")
-    else:
-        restored = _m6_restore_js(r_js).replace(DEMO_KEY_RENT, DEMO_KEY_BASE, 1)
-        if restored[:restored.index(mark) + len(mark)] != b_js[:b_js.index(mark) + len(mark)]:
-            bad.append("rieltor.js before `var frag;` differs from BASE_SHA")
-    cat = src.get("uslugi.catalog.js", b"")
-    if cat != ref_file("uslugi.catalog.js"):
-        if CATALOG_SHA.encode() not in cat or b'"price_kop": 2500000' not in cat or M6_BOT not in cat:
-            bad.append("uslugi.catalog.js differs from BASE_SHA and is not the M6 realtor setup catalog")
+    elif r_js[:r_js.index(mark) + len(mark)] != b_js[:b_js.index(mark) + len(mark)]:
+        bad.append("rieltor.js before `var frag;` differs from BASE_SHA")
+    if src.get("uslugi.catalog.js", b"") != ref_file("uslugi.catalog.js"):
+        bad.append("uslugi.catalog.js differs from BASE_SHA")
     # A chrome rebuild rewrites only the build id. The page body must stay the BASE page.
     if _norm_build(src.get("spasibo/index.html", b"")) != _norm_build(ref_file("spasibo/index.html")):
         bad.append("spasibo/index.html differs from BASE_SHA")
-    s_js = src.get("assets/spasibo.js", b"")
-    if s_js != ref_file("assets/spasibo.js") and blob_sha(s_js) != SPASIBO_EA55966_BLOB:
-        bad.append("assets/spasibo.js is neither the BASE_SHA body nor the blob of ea55966 (DKP p. 1, 03.12)")
+    if src.get("assets/spasibo.js", b"") != ref_file("assets/spasibo.js"):
+        bad.append("assets/spasibo.js differs from BASE_SHA")
     mb, me = b"<!-- USLUGI:BEGIN -->", b"<!-- USLUGI:END -->"
     bh, rh = ref_file("rieltor/index.html"), src.get("rieltor/index.html", b"")
     if rh.count(mb) != 1 or rh.count(me) != 1:
@@ -1659,11 +1599,8 @@ def s14(src: dict[str, bytes], ref_file=base_file) -> list[str]:
     else:
         block = rh[rh.index(mb):rh.index(me) + len(me)]
         base_block = bh[bh.index(mb):bh.index(me) + len(me)]
-        soon_sub = b'data-uslugi-id="setup-rieltor" data-enabled="0"'
-        closed = CATALOG_SHA.encode() in block and soon_sub in block and b"uslugi-soon" in block
-        opened = CATALOG_SHA.encode() in block and M6_BOT in block
-        if block != base_block and not (closed or opened):
-            bad.append("the USLUGI block of rieltor/index.html differs from BASE_SHA and is not the closed or M6 block")
+        if block != base_block:
+            bad.append("the USLUGI block of rieltor/index.html differs from BASE_SHA")
     return bad
 
 
@@ -1732,7 +1669,7 @@ MUTANTS = [
            "sections() itself now counts the tiles and turns a loss inside the regrouping into «flat», so the mutant "
            "drops foto-plan after the insertion, in the ok mode, where no page check sees it: S3 (sequence, count), S8 "
            "(its order form cannot be found), S9 (every fixed catalog but the empty-section one has foto-plan), S12 (the "
-           "4 mixes with the new JS have 12 cards of 13), S13 (faults «ids» and «scroll» keep the ok mode and lose the card; "
+           "4 mixes with the new JS have 13 cards of 14), S13 (faults «ids» and «scroll» keep the ok mode and lose the card; "
            "in the flat faults the line runs but removes nothing, mode is not ok). "
            "S5 Tab lands on spravka-cena, S4/S11 do not involve foto-plan, S10 measures the remaining cards: green."),
     # M07a-M07c: since 6b3e328 the catalog of the page has yurproverka-arenda, so the release page builds no stub. The
