@@ -570,6 +570,34 @@
         legal('Расчёт по запрашиваемым ставкам объявлений — не инвестиционная рекомендация и не гарантия дохода');
         await wait(1500,id);
       }},
+    obyavlenie:{menu:'Объявление о сдаче квартиры',customOpening:true,endTitle:'Объявление и памятки готовы',endText:'Готовый текст для Авито и ЦИАН, подготовка и памятка агенту — три файла после проверки анкеты.',
+      steps:['Анкета на странице','Ответы в чат','Проверка до оплаты','Согласие и оплата','Готовый комплект'],
+      run:async function(id){
+        var ANSWERS='Анкета «Объявление о сдаче квартиры» · форма v1\nГород: Тольятти\nСколько комнат: 1\nПлощадь, м²: 36\nЭтаж: 3\nЭтажей в доме: 9\nМебель, которая остаётся: диван, кровать, шкаф\nТехника, которая остаётся и работает: холодильник, стиральная машина\nОстановка или как добраться: остановка «Центральный рынок»\nСколько человек: 1–2 человека\nМожно с детьми: да\nМожно с животными: нет\nПлата в месяц, руб.: 25000\nЖКУ: наниматель по счётчикам, около 3 000\nЗалог, руб.: 50 %\nКомиссия агента: нет\nСрок и продление: 11 месяцев с продлением\nЧто нельзя: курение нельзя\nВид из окна: на Волгу';
+        var AD='1-к, 36 м², мебель и техника, у остановки\nВ поле «Цена»: 25 000 ₽ в месяц\n\nПодойдёт для 1–2 человек. Можно с детьми. Животных собственник не готов заселять.\n\nПлощадь 36 м². Этаж 3 из 9. Мебель: диван, кровать, шкаф. Техника: холодильник, стиральная машина. Вид: на Волгу. Как добраться: остановка «Центральный рынок».\n\nКоммунальные: наниматель по счётчикам, около 3 000. Залог 12 500 ₽. Без комиссии. Срок: 11 месяцев с продлением. Нельзя: курение нельзя.\n\nВидео квартиры смотрите до показа. Показ — по записи. На показе подписываем договор и опись.';
+        step(1); await wait(400,id);
+        await bot('Объявление о сдаче квартиры: 50 ₽.\nСначала анкета о квартире, затем согласие и оплата.',id,700);
+        await bot('Заполните анкету на странице: https://ai-vibes.ru/rieltor/obyavlenie-anketa.html, нажмите «Скопировать ответы» и пришлите ответы сюда в чат. Или скачайте файл анкеты: https://ai-vibes.ru/rieltor/obyavlenie-anketa.docx, заполните и пришлите файлом',id,800);
+        step(2); await wait(300,id);
+        await type(ANSWERS,id);
+        step(3);
+        await botTyping(id,600);
+        step(4);
+        await bot('Я соглашаюсь, что мои ответы и документы будут использованы только для подготовки результата по этому заказу. Результат носит информационный характер и не является отчётом об оценке.',id,800);
+        await chips(['Согласен'],0,id);
+        bubble('sys','Оплата получена ✓');
+        await wait(500,id);
+        step(5);
+        await bot(AD,id,800);
+        fileMsg('TXT','01 Объявление.txt','текст объявления · 1 КБ');
+        await wait(300,id);
+        fileMsg('DOCX','02 Объявление и подготовка.docx','текст и подготовка · 38 КБ');
+        await wait(300,id);
+        fileMsg('DOCX','06 Памятка агенту.docx','памятка по полям · 37 КБ');
+        await wait(500,id);
+        legal('Учебный шаблон по курсу «Агент по аренде 2027». Каждую фразу перед публикацией прочитайте сами');
+        await wait(1200,id);
+      }},
   };
 
   function buildRail(svc){
@@ -585,7 +613,7 @@
     feed.innerHTML=''; screen.querySelectorAll('.endcard,.viewer').forEach(function(e){e.remove();});
     inp.textContent='Сообщение'; inp.classList.remove('typing-in'); sendBtn.classList.remove('on');
     buildRail(svc);
-    (async function(){ await opening(svc,id); await svc.run(id); step(99); endCard(svc); })().catch(function(err){ if(!(err instanceof Stale)) throw err; });
+    (async function(){ if(!svc.customOpening) await opening(svc,id); await svc.run(id); step(99); endCard(svc); })().catch(function(err){ if(!(err instanceof Stale)) throw err; });
   }
   function open(key){ lastFocus=document.activeElement; modal.hidden=false; document.body.style.overflow='hidden'; document.getElementById('avd-close').focus(); start(key); }
   function close(){ run++; modal.hidden=true; document.body.style.overflow=''; if(lastFocus) lastFocus.focus(); }

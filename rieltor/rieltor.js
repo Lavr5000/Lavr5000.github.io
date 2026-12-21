@@ -480,6 +480,61 @@
     say('flat');
     try { frag = build(); } catch (e2) { say('build'); return; }
   }
+  /* 2026-12-21 (obyavlenie-arenda): bot-only service tile in «Аренда» (on: false until rollout).
+     Kept below var frag; so build() and sections() stay untouched. */
+  var BOT_ONLY = {
+    id: 'obyavlenie-arenda',
+    on: false,
+    title: 'Объявление о сдаче квартиры',
+    note: 'Заполните анкету о квартире — бот пришлёт текст объявления для Авито и ЦИАН и памятку по полям. Анкету бот проверит до оплаты.',
+    price_kop: 5000,
+    btn: 'Заказать в боте MAX'
+  };
+  function buildBotOnlyTile() {
+    var href = String(cat.bot_link_prefix || '') + 'usl-' + BOT_ONLY.id;
+    if (href.indexOf('https://max.ru/') !== 0) return null;
+    var t = tile('service', BOT_ONLY.id, true, BOT_ONLY.title);
+    t.appendChild(el('p', 'rl-note', BOT_ONLY.note));
+    var demo = window.AVDemo;
+    if (demo && typeof demo.open === 'function' && (!demo.has || demo.has('obyavlenie'))) {
+      var b = el('button', 'btn-line rl-btn-demo', 'Демонстрация услуги');
+      b.type = 'button';
+      b.setAttribute('aria-haspopup', 'dialog');
+      b.addEventListener('click', function () { demo.open('obyavlenie', href); });
+      t.appendChild(b);
+    }
+    var r = el('div', 'rl-row');
+    r.appendChild(el('span', 'rl-price', fmt(BOT_ONLY.price_kop)));
+    var a = el('a', 'btn-pay rl-btn', BOT_ONLY.btn);
+    a.setAttribute('href', href);
+    a.rel = 'noopener';
+    r.appendChild(a);
+    t.appendChild(r);
+    return t;
+  }
+  function appendBotOnly(out) {
+    if (!BOT_ONLY.on) return;
+    if (cat.services.some(function (s) { return s && s.id === BOT_ONLY.id; })) return;
+    var t = buildBotOnlyTile();
+    if (!t) return;
+    var node = out.firstChild, inArenda = false, before = null;
+    while (node) {
+      if (node.nodeType === 1 && node.tagName === 'H2') {
+        if (inArenda) { before = node; break; }
+        if (node.getAttribute('data-section') === 'arenda') inArenda = true;
+      } else if (inArenda && node.nodeType === 1 && node.classList && node.classList.contains('rl-tile--stub')) {
+        before = node;
+        break;
+      }
+      node = node.nextSibling;
+    }
+    if (!inArenda) return;
+    if (before) out.insertBefore(t, before);
+    else out.appendChild(t);
+  }
+  if (mode === 'ok') {
+    try { appendBotOnly(frag); } catch (e) { say('botonly'); }
+  }
   root.appendChild(frag);                           // the one insertion
   var fallback = document.querySelector('.uslugi-fallback');
   if (fallback && fallback.parentNode) fallback.parentNode.removeChild(fallback);
