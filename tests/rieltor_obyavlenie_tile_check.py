@@ -23,7 +23,7 @@ sys.path.insert(0, str(HERE))
 
 from rieltor_tab_check import BOT, PAGE, Served, View, catalog, parse_catalog_js, read  # noqa: E402
 
-KIT_USLUGI_JSON = Path("C:/Users/user/AppData/Local/RieltorGateway/kit-079b266/catalog/uslugi.json")
+KIT_USLUGI_JSON = Path("C:/Users/user/AppData/Local/RieltorGateway/kit-df97c40/catalog/uslugi.json")
 TILE_ID = "obyavlenie-arenda"
 EXPECTED_TITLE = "Объявление о сдаче квартиры"
 EXPECTED_NOTE = (
@@ -40,6 +40,12 @@ def git_base_rieltor_js() -> str:
         cwd=str(ROOT),
     )
     return out.decode("utf-8")
+
+
+def disable_bot_only(js_text: str) -> str:
+    updated, n = re.subn(r"^(\s*on\s*:\s*)(?:false|true)\b", r"\1false", js_text, count=1, flags=re.M)
+    assert n == 1, "BOT_ONLY.on not found in rieltor.js"
+    return updated
 
 
 def enable_bot_only(js_text: str) -> str:
@@ -113,12 +119,14 @@ def run_checks(js_text: str, shots_dir: Path | None) -> tuple[bool, int]:
         base = srv.base
         br = pw.chromium.launch(headless=True)
         try:
-            # T1: on: false -> identical innerHTML to 20b81ba and identical bytes above var frag;
+            # T1: on: false copy -> identical innerHTML to 20b81ba and identical bytes above var frag;
             def t1():
                 marker = "var frag;"
                 assert marker in js_text and marker in base_js, "var frag; missing"
                 assert js_text.split(marker, 1)[0] == base_js.split(marker, 1)[0], "code above var frag; differs"
-                v_cur = open_with_overrides(br, base, js_text=js_text)
+                assert re.search(r"^\s*on\s*:\s*true\b", js_text, flags=re.M), "BOT_ONLY.on must be true in release"
+                off_js = disable_bot_only(js_text)
+                v_cur = open_with_overrides(br, base, js_text=off_js)
                 v_base = open_with_overrides(br, base, js_text=base_js)
                 try:
                     v_cur.goto(PAGE)

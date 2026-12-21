@@ -484,7 +484,7 @@
      Kept below var frag; so build() and sections() stay untouched. */
   var BOT_ONLY = {
     id: 'obyavlenie-arenda',
-    on: false,
+    on: true,
     title: 'Объявление о сдаче квартиры',
     note: 'Заполните анкету о квартире — бот пришлёт текст объявления для Авито и ЦИАН и памятку по полям. Анкету бот проверит до оплаты.',
     price_kop: 5000,

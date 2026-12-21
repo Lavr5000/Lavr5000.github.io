@@ -23,7 +23,7 @@ sys.path.insert(0, str(HERE))
 from rieltor_obyavlenie_tile_check import TILE_ID, enable_bot_only, open_with_overrides  # noqa: E402
 from rieltor_tab_check import BOT, PAGE, Served, View, settle  # noqa: E402
 
-KIT_ROOT = Path("C:/Users/user/AppData/Local/RieltorGateway/kit-079b266")
+KIT_ROOT = Path("C:/Users/user/AppData/Local/RieltorGateway/kit-df97c40")
 KIT_USLUGI = KIT_ROOT / "catalog" / "uslugi.json"
 KIT_TEXTS = KIT_ROOT / "operator" / "uslugi" / "texts.py"
 SAMPLE_DIR = Path("C:/Users/user/.claude/plans/rieltor-razvitie/konveyer/B2-obyavlenie/run-20261219/S10-anketa-page")

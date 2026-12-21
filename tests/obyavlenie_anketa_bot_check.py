@@ -28,7 +28,7 @@ PAGE = "/rieltor/obyavlenie-anketa.html"
 EXPECTED_HREF = f"{BOT}usl-obyavlenie-arenda"
 EXPECTED_BTN_TEXT = "Открыть бота MAX"
 EXPECTED_HINT = "Если чат с ботом уже открыт, просто вернитесь в него. Бот попросит анкету — вставьте ответы."
-KIT_SERVICE_PY = Path("C:/Users/user/AppData/Local/RieltorGateway/kit-079b266/operator/uslugi/services/obyavlenie_arenda.py")
+KIT_SERVICE_PY = Path("C:/Users/user/AppData/Local/RieltorGateway/kit-df97c40/operator/uslugi/services/obyavlenie_arenda.py")
 
 REQ_DATA = {
     "city": "Тольятти",

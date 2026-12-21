@@ -28,7 +28,7 @@ sys.path.insert(0, str(HERE))
 from rieltor_tab_check import Served, settle  # noqa: E402
 
 PAGE = "/rieltor/obyavlenie-anketa.html"
-KIT_SERVICE_PY = Path("C:/Users/user/AppData/Local/RieltorGateway/kit-079b266/operator/uslugi/services/obyavlenie_arenda.py")
+KIT_SERVICE_PY = Path("C:/Users/user/AppData/Local/RieltorGateway/kit-df97c40/operator/uslugi/services/obyavlenie_arenda.py")
 KIT_OP = KIT_SERVICE_PY.parents[2]
 if str(KIT_OP) not in sys.path:
     sys.path.insert(0, str(KIT_OP))
