@@ -154,11 +154,13 @@ def precheck_in_subprocess(texts: list[str]) -> list[list[str]]:
     )
     env = dict(os.environ)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["PYTHONUTF8"] = "1"
     proc = subprocess.run(
         [sys.executable, "-c", code, op_dir],
         input=json.dumps(texts, ensure_ascii=False),
         capture_output=True,
         text=True,
+        encoding="utf-8",
         env=env,
         check=True,
     )
@@ -192,6 +194,15 @@ def run_checks(html_text: str, shots_dir: Path | None) -> tuple[bool, int]:
                     assert not pg.locator("#openBot").is_visible(), "#openBot visible before copy"
                     fill_form(pg, REQ_DATA)
                     submit_copy(pg)
+                    pg.wait_for_function(
+                        """() => {
+                            const raw = localStorage.getItem('obyavlenie-anketa-v1-draft');
+                            if (!raw) return false;
+                            const d = JSON.parse(raw);
+                            return Boolean(d && d.a && d.a.rent === '25000' && d.a.furniture);
+                        }""",
+                        timeout=3000,
+                    )
                     bot = pg.locator("#openBot")
                     assert bot.is_visible(), "#openBot not visible after copy"
                     assert bot.inner_text().strip() == EXPECTED_BTN_TEXT, f"btn text={bot.inner_text()!r}"
@@ -214,6 +225,15 @@ def run_checks(html_text: str, shots_dir: Path | None) -> tuple[bool, int]:
                     pg.goto(base + PAGE, wait_until="load")
                     fill_form(pg, REQ_DATA)
                     submit_copy(pg)
+                    pg.wait_for_function(
+                        """() => {
+                            const raw = localStorage.getItem('obyavlenie-anketa-v1-draft');
+                            if (!raw) return false;
+                            const d = JSON.parse(raw);
+                            return Boolean(d && d.a && d.a.rent === '25000' && d.a.furniture);
+                        }""",
+                        timeout=3000,
+                    )
                     assert pg.eval_on_selector("#resultPanel", "e => e.classList.contains('manual')"), "not manual mode"
                     assert pg.locator("#openBot").is_visible(), "#openBot not visible in manual mode"
                     assert pg.locator("#openBot").get_attribute("href") == EXPECTED_HREF
@@ -265,6 +285,15 @@ def run_checks(html_text: str, shots_dir: Path | None) -> tuple[bool, int]:
                     pg.goto(base + PAGE, wait_until="load")
                     fill_form(pg, REQ_DATA)
                     submit_copy(pg)
+                    pg.wait_for_function(
+                        """() => {
+                            const raw = localStorage.getItem('obyavlenie-anketa-v1-draft');
+                            if (!raw) return false;
+                            const d = JSON.parse(raw);
+                            return Boolean(d && d.a && d.a.rent === '25000' && d.a.furniture);
+                        }""",
+                        timeout=3000,
+                    )
                     # Prevent actual external navigation while still firing click on #openBot
                     pg.eval_on_selector("#openBot", "a => a.addEventListener('click', e => e.preventDefault())")
                     pg.click("#openBot")
@@ -340,6 +369,15 @@ def run_checks(html_text: str, shots_dir: Path | None) -> tuple[bool, int]:
                     pg.goto(base + PAGE, wait_until="load")
                     fill_form(pg, REQ_DATA)
                     submit_copy(pg)
+                    pg.wait_for_function(
+                        """() => {
+                            const raw = localStorage.getItem('obyavlenie-anketa-v1-draft');
+                            if (!raw) return false;
+                            const d = JSON.parse(raw);
+                            return Boolean(d && d.a && d.a.rent === '25000' && d.a.furniture);
+                        }""",
+                        timeout=3000,
+                    )
                     pg.focus("#outBox")
                     pg.keyboard.press("Tab")
                     focused = pg.evaluate(
