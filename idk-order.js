@@ -125,8 +125,18 @@ export function hasStoredOrder() {
   return Boolean(readStored());
 }
 
+// a text that ends in the link to the contacts of the site: «… напишите нам.»
+export function askToWrite(message, text) {
+  const link = document.createElement('a');
+  link.href = '/#contact';
+  link.textContent = 'напишите нам';
+  message.replaceChildren(text, link, '.');
+  message.dataset.state = 'bad';
+}
+
 // ---------- the flow ----------
-export function mountIdkOrder(root) {
+// closed: new orders are not taken (idk-status.js) - no text may send the customer to the form or to a button of it
+export function mountIdkOrder(root, { closed = false } = {}) {
   const $ = name => root.querySelector(`[data-idk="${name}"]`);
   const form = $('form');
   const fileInput = $('file');
@@ -356,7 +366,8 @@ export function mountIdkOrder(root) {
 
     if (stage === 'awaiting_upload' && order && !order.upload_token) {
       // a restored order that never reached «submit»: the chosen files are gone with the closed tab
-      setMessage('Этот заказ не был отправлен на разбор: файлы нужно выбрать заново.', 'bad');
+      if (closed) askToWrite(message, 'Этот заказ не был отправлен на разбор. Если он вам нужен, ');
+      else setMessage('Этот заказ не был отправлен на разбор: файлы нужно выбрать заново.', 'bad');
       statusBox.append(again());
     } else if (stage === 'queued' || stage === 'awaiting_upload') {
       setMessage(data.message || 'Файлы получены. Идёт бесплатный разбор: смотрим, какой комплект можно собрать. Оплата — только после того, как вы увидите состав комплекта.', 'ok');
@@ -477,8 +488,11 @@ export function mountIdkOrder(root) {
           continue;
         }
         errors += 1;
-        setMessage(err.message || 'Не удалось получить статус заказа. Пробуем ещё раз…', 'bad');
-        if (errors >= 8) return;
+        setMessage((!closed && err.message) || 'Не удалось получить статус заказа. Пробуем ещё раз…', 'bad');
+        if (errors >= 8) {
+          if (closed) askToWrite(message, 'Не удалось получить статус заказа. Обновите страницу или ');
+          return;
+        }
       }
       await new Promise(resolve => setTimeout(resolve, attempts < FAST_POLL_COUNT ? FAST_POLL_MS : SLOW_POLL_MS));
     }

@@ -48,7 +48,7 @@ def check(ok, name: str, seen="") -> None:
 class Visit:
     """One page view in a clean browser context; `saved` is the record of the earlier order in localStorage."""
 
-    def __init__(self, br, base, size, saved=None, answer=None, status=200, broken=""):
+    def __init__(self, br, base, size, saved=None, answer=None, status=200, broken="", clock=False):
         self.calls: list[tuple[str, str, str]] = []
         self.files: list[str] = []
         self.errors: list[str] = []
@@ -66,12 +66,16 @@ class Visit:
             if request.method == "OPTIONS":
                 return route.fulfill(status=204, headers=cors)
             self.calls.append((request.method, urlparse(request.url).path, request.headers.get("authorization", "")))
+            if status == 0:
+                return route.abort()      # no answer at all
             return route.fulfill(status=status, headers=cors, content_type="application/json", body=json.dumps(answer or {}))
 
         self.ctx.route(re.compile(r"^https://api\.ai-vibes\.ru/"), api)
         if broken:      # this file of the site does not load
             self.ctx.route(re.compile(rf"/{re.escape(broken)}(\?|$)"), lambda r: r.abort())
         self.page = self.ctx.new_page()
+        if clock:
+            self.page.clock.install()
         self.page.on("request", lambda r: self.files.append(urlparse(r.url).path))
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
         self.page.on("console", lambda c: self.errors.append(c.text)
@@ -189,6 +193,26 @@ def main() -> int:
             check("Заказ не найден или срок доступа к нему истёк." in v.text(), f"{w} unknown token: the refusal text", v.text())
             check(v.page.locator(".idk-again").is_hidden(), f"{w} unknown token: a new order is not offered")
             done(v, "unknown token")
+
+            v = Visit(br, served.base, size, saved=DAY, answer={"stage": "awaiting_upload"})
+            seen = re.sub(r"\s+", " ", v.page.locator('[data-idk="message"]').inner_text()).strip()
+            check(seen == "Этот заказ не был отправлен на разбор. Если он вам нужен, напишите нам.",
+                  f"{w} files never sent: no word about choosing the files again", seen)
+            check(v.page.locator('[data-idk="message"] a').get_attribute("href") == "/#contact", f"{w} files never sent: the contacts")
+            done(v, "files never sent")
+            for label, status in (("no network", 0), ("server error", 500)):
+                v = Visit(br, served.base, size, saved=DAY, status=status, answer={}, clock=True)
+                texts = []
+                for _ in range(12):       # the page asks 8 times, 5-15 s apart: its clock is moved on
+                    texts.append(re.sub(r"\s+", " ", v.page.locator('[data-idk="message"]').inner_text()).strip())
+                    v.page.clock.run_for(20000)
+                    v.page.wait_for_timeout(60)
+                check(texts[0] == "Не удалось получить статус заказа. Пробуем ещё раз…", f"{w} {label}: the text while it tries", texts[0])
+                check(texts[-1] == "Не удалось получить статус заказа. Обновите страницу или напишите нам.",
+                      f"{w} {label}: the text after the last try", texts[-1])
+                check(len(v.calls) == 8, f"{w} {label}: 8 tries, then silence", len(v.calls))
+                check("av-idk" in v.page.evaluate("Object.keys(localStorage).join()"), f"{w} {label}: the saved order is kept")
+                done(v, label)
 
             # --- г) the order code did not load (the file itself, a module it needs) ---
             for broken in ("idk-order.js", "assets/order-api.js"):

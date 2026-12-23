@@ -5,7 +5,7 @@ let saved = null;
 try { saved = localStorage.getItem('av-idk:order'); } catch (_) { /* storage is optional */ }
 
 if (section && saved) {
-  import('./idk-order.js?v=20261129-429').then(({ mountIdkOrder }) => {
+  import('./idk-order.js?v=20261224-closed').then(({ mountIdkOrder }) => {
     // idk-order.js holds the fields of the order form; here they are never put on the page
     const parts = new Map([
       ['form', 'form'], ['zone', 'label'], ['files', 'ul'], ['files-summary', 'p'], ['submit', 'button'],
@@ -13,7 +13,7 @@ if (section && saved) {
     ].map(([name, tag]) => [`[data-idk="${name}"]`, document.createElement(tag)]));
     const root = { querySelector: sel => section.querySelector(sel) || parts.get(sel) || null };
     // false = the stored order is older than 30 days: its files are gone, nothing to show
-    if (mountIdkOrder(root).resume()) section.hidden = false;
+    if (mountIdkOrder(root, { closed: true }).resume()) section.hidden = false;
   }).catch(() => {
     // the order code did not load or start: say so, or the customer of an earlier order sees nothing at all
     const message = section.querySelector('[data-idk="message"]');
