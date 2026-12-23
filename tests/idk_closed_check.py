@@ -1,13 +1,16 @@
 #!/usr/bin/env python
 """id-komplekt.html while new orders are closed (since 2026-12-23). Playwright, the API is a stand-in, nothing leaves the PC.
 
-    python tests/idk_closed_check.py [--shots DIR]
+    python tests/idk_closed_check.py [--shots DIR] [--width 1440|390]
+
+Without --width both sizes run one after another; two runs with --width can go at the same time.
 
   а) a visitor: the notice, the link to the contacts, noindex; no form, no price, no order code loaded, no API request;
   б) a browser that keeps the token of an earlier order: its status, the payment and the download still work,
      a new order is not offered;
   в) an order older than 30 days, a broken record: the page of a visitor; an unknown token: the refusal text;
-  г) no page errors, no CSP violations, no horizontal scroll at 1440 and 390 px.
+  г) the order code did not load: the text with the link to the contacts, the saved order is kept;
+  д) no page errors, no CSP violations, no horizontal scroll at 1440 and 390 px.
 Last line: IDK-CLOSED status=ok|fail checks=<n>/<n>
 """
 from __future__ import annotations
@@ -26,6 +29,7 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 
 PAGE = "/id-komplekt.html"
 NOTICE = "Заказ комплекта исполнительной документации временно закрыт."
+LOAD_FAILED = "Не удалось показать ваш заказ. Обновите страницу или напишите нам."
 TOKEN = "order_CHECK"
 DAY = 86400 * 1000
 PAY_URL = "https://securepay.tinkoff.ru/new/check"
@@ -44,7 +48,7 @@ def check(ok, name: str, seen="") -> None:
 class Visit:
     """One page view in a clean browser context; `saved` is the record of the earlier order in localStorage."""
 
-    def __init__(self, br, base, size, saved=None, answer=None, status=200):
+    def __init__(self, br, base, size, saved=None, answer=None, status=200, broken=""):
         self.calls: list[tuple[str, str, str]] = []
         self.files: list[str] = []
         self.errors: list[str] = []
@@ -65,6 +69,8 @@ class Visit:
             return route.fulfill(status=status, headers=cors, content_type="application/json", body=json.dumps(answer or {}))
 
         self.ctx.route(re.compile(r"^https://api\.ai-vibes\.ru/"), api)
+        if broken:      # this file of the site does not load
+            self.ctx.route(re.compile(rf"/{re.escape(broken)}(\?|$)"), lambda r: r.abort())
         self.page = self.ctx.new_page()
         self.page.on("request", lambda r: self.files.append(urlparse(r.url).path))
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
@@ -101,13 +107,15 @@ def as_visitor(v: Visit, label: str) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--shots", default="")
-    shots = ap.parse_args().shots
+    ap.add_argument("--width", type=int, choices=[s[0] for s in SIZES])
+    args = ap.parse_args()
+    shots = args.shots
     if shots:
         Path(shots).mkdir(parents=True, exist_ok=True)
 
     with Served(None) as served, sync_playwright() as pw:
         br = pw.chromium.launch()
-        for size in SIZES:
+        for size in (s for s in SIZES if args.width in (None, s[0])):
             w = size[0]
 
             def shot(v, name):
@@ -181,6 +189,23 @@ def main() -> int:
             check("Заказ не найден или срок доступа к нему истёк." in v.text(), f"{w} unknown token: the refusal text", v.text())
             check(v.page.locator(".idk-again").is_hidden(), f"{w} unknown token: a new order is not offered")
             done(v, "unknown token")
+
+            # --- г) the order code did not load (the file itself, a module it needs) ---
+            for broken in ("idk-order.js", "assets/order-api.js"):
+                v = Visit(br, served.base, size, saved=DAY, answer={"stage": "queued"}, broken=broken)
+                v.page.wait_for_selector("#idk-body", state="visible", timeout=5000)
+                seen = re.sub(r"\s+", " ", v.page.locator('[data-idk="message"]').inner_text()).strip()
+                check(seen == LOAD_FAILED, f"{w} no {broken}: the text", seen)
+                check(v.page.locator('[data-idk="message"] a').get_attribute("href") == "/#contact",
+                      f"{w} no {broken}: the link to the contacts")
+                shot(v, "order-not-loaded")
+                check(v.fits(), f"{w} no {broken}: no horizontal scroll")
+                check("av-idk" in v.page.evaluate("Object.keys(localStorage).join()"), f"{w} no {broken}: the saved order is kept")
+                check(not v.errors, f"{w} no {broken}: no page errors, no CSP violations", v.errors)
+                v.ctx.close()
+                v = Visit(br, served.base, size, broken=broken)
+                as_visitor(v, f"{w} no {broken}, visitor")
+                done(v, f"no {broken}, visitor")
         br.close()
 
     ok = sum(RESULTS)

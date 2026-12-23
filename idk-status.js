@@ -14,5 +14,14 @@ if (section && saved) {
     const root = { querySelector: sel => section.querySelector(sel) || parts.get(sel) || null };
     // false = the stored order is older than 30 days: its files are gone, nothing to show
     if (mountIdkOrder(root).resume()) section.hidden = false;
+  }).catch(() => {
+    // the order code did not load or start: say so, or the customer of an earlier order sees nothing at all
+    const message = section.querySelector('[data-idk="message"]');
+    const link = document.createElement('a');
+    link.href = '/#contact';
+    link.textContent = 'напишите нам';
+    message.dataset.state = 'bad';
+    message.replaceChildren('Не удалось показать ваш заказ. Обновите страницу или ', link, '.');
+    section.hidden = false;
   });
 }
