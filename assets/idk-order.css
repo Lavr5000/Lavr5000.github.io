@@ -94,6 +94,12 @@
 .idk-pay,.idk-download{width:100%;text-decoration:none}
 .idk-again{width:100%;color:var(--on-paper)}
 
+/* orders are closed (2026-12-23): the status of an earlier order stays, a new one is not offered */
+#idk-body[hidden]{display:none}
+.idk-hero .lead{margin-top:16px}
+.idk-order--closed{max-width:720px}
+.idk-order--closed .idk-again{display:none}
+
 @media (max-width:900px){
   .idk-grid{grid-template-columns:minmax(0,1fr)}
   .idk-order{order:-1}

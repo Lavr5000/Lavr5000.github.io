@@ -34,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 from v2_gate import Served, block_metrika  # noqa: E402
+from idk_page_check import serve_open_page  # noqa: E402
 from v2_pay_check import CONTACT, EMAIL, Site, flow_ok  # noqa: E402
 
 API = "https://api.ai-vibes.ru"
@@ -528,6 +529,7 @@ def case_idk(br, base):
     api = Api(**{"POST /api/orders": [(200, {}, IDK_ORDER)], "POST /api/upload": [(200, {}, {"ok": True}), (429, {}, NGINX_PAGE)],
                 "GET /api/status": [(200, {}, IDK_QUEUED)]})
     ctx, page, errors = open_ctx(br, base, api)
+    serve_open_page(ctx)      # orders are closed since 2026-12-23: the page with the form comes from git
     try:
         page.goto(base + "/id-komplekt.html")
         page.wait_for_selector('[data-idk="submit"]', timeout=15000)

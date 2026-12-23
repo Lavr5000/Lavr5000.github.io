@@ -175,7 +175,7 @@ for (const [rel, reader] of [
   const at = src.search(/<script defer src="\/assets\/too-many-requests\.js\?v=[^"]+"><\/script>/);
   check(`${rel}: the module is loaded before its reader`, at !== -1 && src.search(reader) > at);
 }
-for (const [rel, re] of [["rate.html", /src="\/?rate\.js\?v=/], ["id-komplekt.html", /src="\/idk-page\.js\?v=/],
+for (const [rel, re] of [["rate.html", /src="\/?rate\.js\?v=/], ["id-komplekt.html", /src="\/idk-status\.js\?v=/],
                          ["products.html", /src="\/(pdf-tables-dialog|vedomost-dialog)\.js\?v=/]]) {
   check(`${rel}: the changed modules are loaded with a new version`, has(rel, re));
 }

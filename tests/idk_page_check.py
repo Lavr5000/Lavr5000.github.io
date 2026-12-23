@@ -15,6 +15,9 @@ are intercepted. Checks:
   д) a foreign payment host and a foreign download host render no button;
   е) the stored order token brings the status back after a reload; failed shows the server message;
   ж) no page errors, no CSP violations, no horizontal scroll at 390 px.
+
+Orders are closed since 2026-12-23 and the live page has no form (tests/idk_closed_check.py). The order code stays, so
+these checks go on against the page with the form: it is taken from git (OPEN_PAGE_REV) and served in place of the live one.
 Last line: IDK status=ok|fail checks=<n>/<n>
 """
 from __future__ import annotations
@@ -73,6 +76,21 @@ def registry_statement() -> str | None:
         if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "_IDK_V1_STATEMENT" for t in node.targets):
             return norm(ast.literal_eval(node.value))
     return None
+
+
+OPEN_PAGE_REV = "6a11d12a10a0a047b2fd7b4cdce87b052f52ec27"      # the last commit whose id-komplekt.html has the order form
+
+
+def open_page_html() -> str:
+    """The page with the order form, from git: a copy in the repository would be published by Pages."""
+    return subprocess.run(["git", "show", f"{OPEN_PAGE_REV}:id-komplekt.html"], cwd=ROOT, capture_output=True,
+                          check=True).stdout.decode("utf-8")
+
+
+def serve_open_page(ctx) -> None:
+    body = open_page_html()
+    ctx.route(re.compile(r"^http://[^/]+/id-komplekt\.html(\?|$)"),
+              lambda r: r.fulfill(status=200, content_type="text/html; charset=utf-8", body=body))
 
 
 class Mock:
@@ -166,7 +184,7 @@ def main(argv=None) -> int:
     shots = Path(args.shots)
     shots.mkdir(parents=True, exist_ok=True)
 
-    src = (ROOT / "id-komplekt.html").read_text(encoding="utf-8")
+    src = open_page_html()
     # --- а) static content ---
     check('<meta name="robots" content="noindex"' in src, "noindex until the launch")
     check(SHORT_TEXT in norm(src), "approved short text is on the page")
@@ -200,6 +218,7 @@ def main(argv=None) -> int:
             router = Router(mock)
             ctx.route(re.compile(r"^https://api\.ai-vibes\.ru/"), router.handle)
             ctx.route(re.compile(r"^https://(mc\.yandex\.(ru|com)|yastatic\.net)/"), lambda r: r.abort())
+            serve_open_page(ctx)
             bank = []
             ctx.route(re.compile(r"^https://securepay\.tinkoff\.ru/"),
                       lambda r: (bank.append(r.request.url), r.fulfill(status=200, content_type="text/html", body="<html>bank</html>"))[1])
@@ -321,6 +340,7 @@ def main(argv=None) -> int:
             mrouter = Router(mock)
             mctx.route(re.compile(r"^https://api\.ai-vibes\.ru/"), mrouter.handle)
             mctx.route(re.compile(r"^https://(mc\.yandex\.(ru|com)|yastatic\.net)/"), lambda r: r.abort())
+            serve_open_page(mctx)
             mpage = mctx.new_page()
             mpage.on("weberror", lambda e: errors.append(str(e.error)))
             mpage.goto(base + PAGE)
