@@ -5,7 +5,7 @@
 
 Without --width both sizes run one after another; two runs with --width can go at the same time.
 
-  а) a visitor: the notice, the link to the contacts, noindex; no form, no price, no order code loaded, no API request;
+  а) a visitor: the notice, the bot link of the card in products.html, the link to the contacts, noindex; no form, no price, no order code loaded, no API request;
   б) a browser that keeps the token of an earlier order: its status, the payment and the download still work,
      a new order is not offered;
   в) an order older than 30 days, a broken record: the page of a visitor; an unknown token: the refusal text;
@@ -28,7 +28,8 @@ from v2_gate import Served  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 PAGE = "/id-komplekt.html"
-NOTICE = "Заказ комплекта исполнительной документации временно закрыт."
+ROOT = Path(__file__).resolve().parent.parent
+NOTICE = "Заказ на этой странице закрыт. Комплект исполнительной документации можно заказать в боте."
 LOAD_FAILED = "Не удалось показать ваш заказ. Обновите страницу или напишите нам."
 TOKEN = "order_CHECK"
 DAY = 86400 * 1000
@@ -139,9 +140,15 @@ def main() -> int:
             check(not loaded, f"{w} visitor: the order code is not loaded", loaded)
             check("/idk-status.js" in v.files, f"{w} visitor: idk-status.js is loaded")
             hrefs = v.page.eval_on_selector_all("main a", "a => a.map(x => x.getAttribute('href'))")
-            check(hrefs == ["/#contact"], f"{w} visitor: the only link of the text goes to the contacts", hrefs)
+            card = re.search(r'data-uslugi-id="stroi-id".*?href="([^"]+)"[^>]*>Заказать в боте<',
+                             (ROOT / "products.html").read_text(encoding="utf-8"), re.S)
+            check(card and hrefs == [card.group(1), "/#contact"],
+                  f"{w} visitor: two links - the bot link of the card in products.html, the contacts", hrefs)
+            check(v.page.locator("main a.btn-pay").inner_text().strip() == "Заказать в боте", f"{w} visitor: the main button")
+            meta = v.page.locator('meta[name="description"]').get_attribute("content")
+            check(meta == NOTICE, f"{w} visitor: the description says the same", meta)
             shot(v, "closed")
-            v.page.click("main a.btn-pay")
+            v.page.click('main a[href="/#contact"]')
             v.page.wait_for_url(re.compile(r"/#contact$"), timeout=5000)
             check(v.page.locator("#contact").count() == 1, f"{w} visitor: the contacts section is on the main page")
             check(not v.errors, f"{w} visitor: no page errors, no CSP violations", v.errors)
